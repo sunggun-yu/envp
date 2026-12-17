@@ -86,8 +86,9 @@ func quoteExportValue(v string) string {
 	return `"` + r.Replace(v) + `"`
 }
 
-// isTerminal reports whether w is a terminal
-func isTerminal(w io.Writer) bool {
+// isTerminal reports whether w is a terminal. it is a variable so tests can
+// simulate a terminal.
+var isTerminal = func(w io.Writer) bool {
 	f, ok := w.(*os.File)
 	return ok && (isatty.IsTerminal(f.Fd()) || isatty.IsCygwinTerminal(f.Fd()))
 }
