@@ -28,6 +28,7 @@ func cmdExampleEdit() string {
 
 // editCommand edit/update environment variable profile and it's envionment variables in the config file
 func editCommand() *cobra.Command {
+	var force bool
 	var flags editFlags
 
 	cmd := &cobra.Command{
@@ -45,6 +46,11 @@ func editCommand() *cobra.Command {
 			cfg, err := configFile.Read()
 			if err != nil {
 				return err
+			}
+			if !force {
+				if err := configFile.CheckRewritable(); err != nil {
+					return err
+				}
 			}
 			profile, err := currentProfile(cfg, args)
 			if err != nil {
@@ -86,5 +92,6 @@ func editCommand() *cobra.Command {
 	cmd.Flags().StringVarP(&flags.desc, "desc", "d", "", "description of profile")
 	cmd.Flags().StringArrayVarP(&flags.env, "env", "e", []string{}, "'VAR=VAL' format of string")
 
+	cmd.Flags().BoolVar(&force, "force", false, "save even if the config file has anchors, comments or extra top-level keys that saving drops")
 	return cmd
 }

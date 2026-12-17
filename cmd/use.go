@@ -24,6 +24,7 @@ func cmdExampleUse() string {
 
 // add command
 func useCommand() *cobra.Command {
+	var force bool
 	cmd := &cobra.Command{
 		Use:          "use profile-name",
 		Short:        "Set default environment variable profile",
@@ -38,6 +39,11 @@ func useCommand() *cobra.Command {
 			cfg, err := configFile.Read()
 			if err != nil {
 				return err
+			}
+			if !force {
+				if err := configFile.CheckRewritable(); err != nil {
+					return err
+				}
 			}
 			profile, err := currentProfile(cfg, args)
 			if err != nil {
@@ -62,5 +68,6 @@ func useCommand() *cobra.Command {
 			return nil
 		},
 	}
+	cmd.Flags().BoolVar(&force, "force", false, "save even if the config file has anchors, comments or extra top-level keys that saving drops")
 	return cmd
 }
