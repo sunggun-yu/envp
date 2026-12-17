@@ -10,11 +10,15 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestIntegrationConfigSnapshot parses a real config file and compares every
-// profile (desc, env, init-script) with a snapshot. it is skipped unless
-// ENVP_INTEGRATION_CONFIG is set, so a private config never has to be in the
+// TestIntegrationConfigSnapshot parses a config file and compares every profile
+// (desc, env, init-script) with a snapshot. by default it uses
+// testdata/integration/config.yaml, a config with the shapes of a large real
+// one (anchors, merge keys, block-scalar scripts, nested groups, comments) and
+// fake values. its snapshot was recorded with gopkg.in/yaml.v3.
+//
+// a private config can be checked the same way without adding it to the
 // repository. when the snapshot file doesn't exist yet it is written, so it can
-// be recorded with one YAML library and checked with another.
+// be recorded with one version of envp and checked with another.
 //
 //	ENVP_INTEGRATION_CONFIG=/path/config.yaml \
 //	ENVP_INTEGRATION_SNAPSHOT=/path/snapshot.json \
@@ -22,8 +26,10 @@ import (
 func TestIntegrationConfigSnapshot(t *testing.T) {
 	configPath := os.Getenv("ENVP_INTEGRATION_CONFIG")
 	snapshotPath := os.Getenv("ENVP_INTEGRATION_SNAPSHOT")
-	if configPath == "" || snapshotPath == "" {
-		t.Skip("set ENVP_INTEGRATION_CONFIG and ENVP_INTEGRATION_SNAPSHOT to run")
+	custom := configPath != "" && snapshotPath != ""
+	if !custom {
+		configPath = "../../testdata/integration/config.yaml"
+		snapshotPath = "../../testdata/integration/snapshot.json"
 	}
 
 	cf, err := NewConfigFile(configPath)
@@ -33,7 +39,20 @@ func TestIntegrationConfigSnapshot(t *testing.T) {
 
 	got := snapshot(t, cfg)
 
-	if _, err := os.Stat(snapshotPath); os.IsNotExist(err) {
+	if !custom {
+		// the test config has everything the write guard looks for
+		var nre *NotRewritableError
+		require.ErrorAs(t, cf.CheckRewritable(), &nre)
+		assert.Equal(t, []string{
+			"YAML anchors and aliases",
+			"comments",
+			"top-level keys commons-cloud, commons-onprem, commons-onprem-sandbox",
+		}, nre.Reasons)
+	}
+
+	// a missing snapshot is recorded, but only for a custom config: the
+	// snapshot in testdata must exist
+	if _, err := os.Stat(snapshotPath); custom && os.IsNotExist(err) {
 		b, _ := json.MarshalIndent(got, "", "  ")
 		assert.NoError(t, os.WriteFile(snapshotPath, b, 0o600))
 		t.Logf("wrote snapshot of %d profiles to %s", len(got.Profiles), snapshotPath)

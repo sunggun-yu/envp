@@ -1,0 +1,76 @@
+{
+  "Default": "cloud.dev.app-1",
+  "Profiles": {
+    "cloud.dev.app-1": {
+      "Desc": "cloud dev app-1",
+      "Env": [
+        "HTTPS_PROXY=http://proxy.example.com:3128",
+        "NO_PROXY=localhost,127.0.0.1,.svc,.example.internal",
+        "KUBECONFIG=$HOME/.kube/$CLUSTER_NAME",
+        "CLOUD_PROJECT=dev-project-1",
+        "CLUSTER_NAME=dev-app-1"
+      ],
+      "InitScript": "[]interface {}{map[string]interface {}{\"run\":\"if [ -z \\\"$CLOUD_PROJECT\\\" ]; then\\n    echo \\\"CLOUD_PROJECT is not set\\\"\\n    exit 1\\nfi\\necho \\\"logged in to $CLOUD_PROJECT\\\"\\n\"}, map[string]interface {}{\"run\":\"echo \\\"writing kubeconfig\\\" \\\\\\n  --project $CLOUD_PROJECT \\\\\\n  --cluster $CLUSTER_NAME \\\\\\n  --file $HOME/.kube/$CLUSTER_NAME\\n\"}}"
+    },
+    "cloud.dev.app-2": {
+      "Desc": "cloud dev app-2",
+      "Env": [
+        "HTTPS_PROXY=http://proxy.example.com:3128",
+        "KUBECONFIG=$HOME/.kube/$CLUSTER_NAME",
+        "CLOUD_PROJECT=dev-project-2",
+        "CLUSTER_NAME=dev-app-2",
+        "EXTRA_ARGS=--region=us-central1 --zone=a=b"
+      ],
+      "InitScript": "[]interface {}{map[string]interface {}{\"run\":\"if [ -z \\\"$CLOUD_PROJECT\\\" ]; then\\n    echo \\\"CLOUD_PROJECT is not set\\\"\\n    exit 1\\nfi\\necho \\\"logged in to $CLOUD_PROJECT\\\"\\n\"}, map[string]interface {}{\"run\":\"echo \\\"writing kubeconfig\\\" \\\\\\n  --project $CLOUD_PROJECT \\\\\\n  --cluster $CLUSTER_NAME \\\\\\n  --file $HOME/.kube/$CLUSTER_NAME\\n\"}}"
+    },
+    "cloud.prod.app-1": {
+      "Desc": "cloud prod app-1",
+      "Env": [
+        "HTTPS_PROXY=http://proxy.example.com:3128",
+        "NO_PROXY=localhost,127.0.0.1,.svc,.example.internal",
+        "KUBECONFIG=$HOME/.kube/$CLUSTER_NAME",
+        "CLOUD_PROJECT=prod-project-1",
+        "CLUSTER_NAME=prod-app-1"
+      ],
+      "InitScript": "[]interface {}{map[string]interface {}{\"run\":\"if [ -z \\\"$CLOUD_PROJECT\\\" ]; then\\n    echo \\\"CLOUD_PROJECT is not set\\\"\\n    exit 1\\nfi\\necho \\\"logged in to $CLOUD_PROJECT\\\"\\n\"}, map[string]interface {}{\"run\":\"echo \\\"writing kubeconfig\\\" \\\\\\n  --project $CLOUD_PROJECT \\\\\\n  --cluster $CLUSTER_NAME \\\\\\n  --file $HOME/.kube/$CLUSTER_NAME\\n\"}, map[string]interface {}{\"run\":\"echo \\\"prod: be careful\\\"\"}}"
+    },
+    "docker": {
+      "Desc": "remote docker host",
+      "Env": [
+        "DOCKER_HOST=ssh://user@192.0.2.10"
+      ],
+      "InitScript": "\u003cnil\u003e"
+    },
+    "group-only.child": {
+      "Desc": "",
+      "Env": [
+        "B=b"
+      ],
+      "InitScript": "\u003cnil\u003e"
+    },
+    "onprem.nonprod.cluster-a": {
+      "Desc": "on-prem cluster-a",
+      "Env": [
+        "RANCHER_URL=https://rancher.example.internal",
+        "CLUSTER_NAME=cluster-a",
+        "KUBECONFIG=~/.kube/cluster-a"
+      ],
+      "InitScript": "[]interface {}{map[string]interface {}{\"run\":\"echo \\\"login to rancher at $RANCHER_URL\\\"\\n\"}, map[string]interface {}{\"run\":\"echo \\\"kubeconfig for $CLUSTER_NAME\\\"\\n\"}}"
+    },
+    "onprem.nonprod.sandbox": {
+      "Desc": "on-prem sandbox",
+      "Env": [
+        "RANCHER_URL=https://sandbox.example.internal",
+        "GREETING=hello   world *"
+      ],
+      "InitScript": "[]interface {}{map[string]interface {}{\"run\":\"echo \\\"sandbox login\\\"\\n\"}}"
+    },
+    "single-init": {
+      "Desc": "init-script as a string",
+      "Env": [
+        "A=a"
+      ],
+      "InitScript": "\"echo single\""
+    }
+  }
+}

@@ -1,0 +1,133 @@
+# Integration test config. It mirrors the shapes of a large real config with
+# fake values: anchor-holder top-level blocks, block-scalar init-script
+# anchors, merge keys in env lists, nested groups and comments.
+default: cloud.dev.app-1
+
+# shared env items and scripts for "cloud" clusters
+commons-cloud:
+  https-proxy: &commons-cloud-https-proxy
+    name: HTTPS_PROXY
+    value: http://proxy.example.com:3128
+  no-proxy: &commons-cloud-no-proxy
+    name: NO_PROXY
+    value: localhost,127.0.0.1,.svc,.example.internal
+  kubeconfig: &commons-cloud-kubeconfig
+    name: KUBECONFIG
+    value: $HOME/.kube/$CLUSTER_NAME
+  env-init:
+    login: &commons-cloud-env-init-login |
+      if [ -z "$CLOUD_PROJECT" ]; then
+          echo "CLOUD_PROJECT is not set"
+          exit 1
+      fi
+      echo "logged in to $CLOUD_PROJECT"
+
+    kubeconfig: &commons-cloud-env-init-kubeconfig |
+      echo "writing kubeconfig" \
+        --project $CLOUD_PROJECT \
+        --cluster $CLUSTER_NAME \
+        --file $HOME/.kube/$CLUSTER_NAME
+
+# shared scripts for on-prem clusters
+commons-onprem:
+  env-init:
+    login: &commons-onprem-env-init-login |
+      echo "login to rancher at $RANCHER_URL"
+    kubeconfig: &commons-onprem-env-init-kubeconfig |
+      echo "kubeconfig for $CLUSTER_NAME"
+
+commons-onprem-sandbox:
+  env-init:
+    login: &commons-onprem-sandbox-env-init-login |
+      echo "sandbox login"
+
+profiles:
+  cloud:
+    desc: cloud clusters
+    dev:
+      desc: cloud dev
+      app-1:
+        desc: cloud dev app-1
+        env:
+          - <<: *commons-cloud-https-proxy
+          - <<: *commons-cloud-no-proxy
+          - <<: *commons-cloud-kubeconfig
+          - name: CLOUD_PROJECT
+            value: dev-project-1
+          - name: CLUSTER_NAME
+            value: dev-app-1
+        init-script:
+          - run: *commons-cloud-env-init-login
+          - run: *commons-cloud-env-init-kubeconfig
+      app-2:
+        desc: cloud dev app-2
+        env:
+          - <<: *commons-cloud-https-proxy
+          - <<: *commons-cloud-kubeconfig
+          - name: CLOUD_PROJECT
+            value: dev-project-2
+          - name: CLUSTER_NAME
+            value: dev-app-2
+          - name: EXTRA_ARGS
+            value: --region=us-central1 --zone=a=b
+        init-script:
+          - run: *commons-cloud-env-init-login
+          - run: *commons-cloud-env-init-kubeconfig
+    prod:
+      desc: cloud prod
+      app-1:
+        desc: cloud prod app-1
+        env:
+          - <<: *commons-cloud-https-proxy
+          - <<: *commons-cloud-no-proxy
+          - <<: *commons-cloud-kubeconfig
+          - name: CLOUD_PROJECT
+            value: prod-project-1
+          - name: CLUSTER_NAME
+            value: prod-app-1
+        init-script:
+          - run: *commons-cloud-env-init-login
+          - run: *commons-cloud-env-init-kubeconfig
+          - run: 'echo "prod: be careful"'
+  onprem:
+    desc: on-prem clusters
+    nonprod:
+      cluster-a:
+        desc: on-prem cluster-a
+        env:
+          - name: RANCHER_URL
+            value: https://rancher.example.internal
+          - name: CLUSTER_NAME
+            value: cluster-a
+          - name: KUBECONFIG
+            value: ~/.kube/cluster-a
+        init-script:
+          - run: *commons-onprem-env-init-login
+          - run: *commons-onprem-env-init-kubeconfig
+      sandbox:
+        desc: on-prem sandbox
+        env:
+          - name: RANCHER_URL
+            value: https://sandbox.example.internal
+          - name: GREETING
+            value: "hello   world *"
+        init-script:
+          - run: *commons-onprem-sandbox-env-init-login
+  # profiles without anchors
+  docker:
+    desc: remote docker host
+    env:
+      - name: DOCKER_HOST
+        value: ssh://user@192.0.2.10
+  single-init:
+    desc: init-script as a string
+    env:
+      - name: A
+        value: a
+    init-script: echo single
+  group-only:
+    desc: a group with no env of its own
+    child:
+      env:
+        - name: B
+          value: b
