@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/goccy/go-yaml"
 	"github.com/stretchr/testify/assert"
 	"github.com/sunggun-yu/envp/internal/config"
-	"gopkg.in/yaml.v3"
 )
 
 var (
