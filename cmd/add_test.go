@@ -97,6 +97,16 @@ var _ = Describe("Add Command", func() {
 		})
 	})
 
+	When("pass an env flag without =", func() {
+		BeforeEach(func() {
+			args = append(args, "profile-with-bad-env", "-e", "NO_EQUALS")
+		})
+		It("should be error that names the bad value", func() {
+			Expect(err).Should(HaveOccurred())
+			Expect(err.Error()).Should(ContainSubstring("NO_EQUALS"))
+		})
+	})
+
 	When("pass multiple profile names", func() {
 		BeforeEach(func() {
 			args = append(args, "some-profile-name-1", "some-profile-name-2", "-d", "some-desc", "-e", "env=var")

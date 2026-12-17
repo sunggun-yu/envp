@@ -140,6 +140,32 @@ var _ = Describe("envp binary", Ordered, func() {
 		Eventually(session).Should(gexec.Exit(5))
 	})
 
+	It("adds env values that contain =", func() {
+		session := run("add", "with-equals", "-e", "TOKEN=dGVzdA==", "-e", "URL=https://x.io/?a=1&b=2")
+		Expect(session.ExitCode()).To(Equal(0))
+		session = run("show", "with-equals")
+		Expect(session.ExitCode()).To(Equal(0))
+		Expect(session.Out).To(gbytes.Say(`TOKEN=dGVzdA==`))
+		Expect(session.Out).To(gbytes.Say(`URL=https://x\.io/\?a=1&b=2`))
+	})
+
+	It("rejects an env value without = and leaves the config unchanged", func() {
+		configPath := filepath.Join(home, ".config", "envp", "config.yaml")
+		before, err := os.ReadFile(configPath)
+		Expect(err).NotTo(HaveOccurred())
+
+		session := run("add", "bad-env", "-e", "NO_EQUALS")
+		Expect(session.ExitCode()).To(Equal(1))
+		Expect(session.Err).To(gbytes.Say(`NO_EQUALS`))
+
+		session = run("edit", "docker", "-e", "NO_EQUALS")
+		Expect(session.ExitCode()).To(Equal(1))
+
+		after, err := os.ReadFile(configPath)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(after).To(Equal(before))
+	})
+
 	It("prints errors on stderr, not stdout", func() {
 		session := run("show", "profile-that-does-not-exist")
 		Expect(session.ExitCode()).NotTo(Equal(0))
