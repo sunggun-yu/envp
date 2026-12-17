@@ -107,7 +107,7 @@ var _ = Describe("Show", func() {
 		It("should print out environment variable sets", func() {
 			p, _ := cfg.Profile(profileName)
 			for _, e := range p.Env {
-				Expect(stdout.String()).To(ContainSubstring(fmt.Sprintf("export %s", e.String())))
+				Expect(stdout.String()).To(ContainSubstring(fmt.Sprintf("export %s=%q;", e.Name, e.Value)))
 			}
 		})
 	})

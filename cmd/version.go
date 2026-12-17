@@ -1,6 +1,8 @@
 package cmd
 
 import (
+	"fmt"
+
 	"github.com/spf13/cobra"
 )
 
@@ -13,7 +15,7 @@ func versionCommand() *cobra.Command {
 		Use:   "version",
 		Short: "Print the version of envp",
 		Run: func(cmd *cobra.Command, args []string) {
-			cmd.Println(rootCmd.Version)
+			fmt.Fprintln(cmd.OutOrStdout(), rootCmd.Version)
 		},
 	}
 	return cmd

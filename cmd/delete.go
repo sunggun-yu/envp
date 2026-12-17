@@ -44,7 +44,7 @@ func deleteCommand() *cobra.Command {
 			// set default="" if default profile is being deleted
 			if profile.IsDefault {
 				cfg.SetDefault("")
-				cmd.Println(color.YellowString("WARN: You are deleting default profile '%s'. please set default profile once it is deleted", profile.Name))
+				cmd.PrintErrln(color.YellowString("WARN: You are deleting default profile '%s'. please set default profile once it is deleted", profile.Name))
 			}
 			// ask y/n decision before proceed delete
 			prompt := prompt.NewPromptConfirm(fmt.Sprintf("Delete profile %s", color.RedString(profile.Name)))
@@ -55,13 +55,13 @@ func deleteCommand() *cobra.Command {
 				// delete profile
 				cfg.DeleteProfile(profile.Name)
 			} else {
-				cmd.Println("Cancelled")
+				fmt.Fprintln(cmd.OutOrStdout(), "Cancelled")
 				return nil
 			}
 			if err := configFile.Save(); err != nil {
 				return err
 			}
-			cmd.Println("Profile", profile.Name, "deleted successfully")
+			fmt.Fprintln(cmd.OutOrStdout(), "Profile", profile.Name, "deleted successfully")
 			return nil
 		},
 	}

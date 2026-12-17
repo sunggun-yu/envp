@@ -1,6 +1,8 @@
 package cmd
 
 import (
+	"fmt"
+
 	"github.com/fatih/color"
 	"github.com/spf13/cobra"
 )
@@ -37,9 +39,9 @@ func listCommand() *cobra.Command {
 			for _, p := range cfg.ProfileNames() {
 				if p == cfg.Default {
 					// mark default profile with * and green
-					cmd.Println(color.GreenString("* %s", p))
+					fmt.Fprintln(cmd.OutOrStdout(), color.GreenString("* %s", p))
 				} else {
-					cmd.Println(" ", p)
+					fmt.Fprintln(cmd.OutOrStdout(), " ", p)
 				}
 			}
 			return nil
