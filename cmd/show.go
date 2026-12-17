@@ -90,5 +90,17 @@ func quoteExportValue(v string) string {
 // simulate a terminal.
 var isTerminal = func(w io.Writer) bool {
 	f, ok := w.(*os.File)
-	return ok && (isatty.IsTerminal(f.Fd()) || isatty.IsCygwinTerminal(f.Fd()))
+	return ok && isFileTerminal(f)
+}
+
+// isInteractive reports whether a person can answer a prompt on r. a file such
+// as os.Stdin must be a terminal. any other reader, such as the buffer a test
+// sets with cmd.SetIn, is read as it is.
+func isInteractive(r io.Reader) bool {
+	f, ok := r.(*os.File)
+	return !ok || isFileTerminal(f)
+}
+
+func isFileTerminal(f *os.File) bool {
+	return isatty.IsTerminal(f.Fd()) || isatty.IsCygwinTerminal(f.Fd())
 }

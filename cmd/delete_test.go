@@ -83,6 +83,45 @@ var _ = Describe("Edit Command", func() {
 		})
 	})
 
+	When("delete profile with --yes", func() {
+		profileName := "lab.cluster1"
+		BeforeEach(func() {
+			args = append(args, profileName, "--yes")
+			input = "N" // ignored: --yes does not ask
+		})
+
+		It("should be deleted without asking", func() {
+			Expect(err).ShouldNot(HaveOccurred())
+			p, err := cfg.Profile(profileName)
+			Expect(err).Should(HaveOccurred())
+			Expect(p).Should(BeNil())
+		})
+	})
+
+	When("delete profile with stdin that is not a terminal", func() {
+		profileName := "lab.cluster1"
+		BeforeEach(func() {
+			args = append(args, profileName)
+			f, ferr := os.CreateTemp(GinkgoT().TempDir(), "stdin")
+			Expect(ferr).NotTo(HaveOccurred())
+			f.WriteString("y\n")
+			f.Seek(0, 0)
+			DeferCleanup(f.Close)
+			cmd.SetIn(f)
+		})
+
+		It("should be error that suggests --yes", func() {
+			Expect(err).Should(HaveOccurred())
+			Expect(err.Error()).Should(ContainSubstring("--yes"))
+		})
+
+		It("should not be deleted", func() {
+			p, err := cfg.Profile(profileName)
+			Expect(err).ShouldNot(HaveOccurred())
+			Expect(p).ShouldNot(BeNil())
+		})
+	})
+
 	When("cancel delete profile", func() {
 		profileName := "lab.cluster1"
 		BeforeEach(func() {

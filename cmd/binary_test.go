@@ -166,6 +166,28 @@ var _ = Describe("envp binary", Ordered, func() {
 		Expect(after).To(Equal(before))
 	})
 
+	It("refuses to delete without a terminal or --yes", func() {
+		configPath := filepath.Join(home, ".config", "envp", "config.yaml")
+		before, err := os.ReadFile(configPath)
+		Expect(err).NotTo(HaveOccurred())
+
+		session := run("delete", "values")
+		Expect(session.ExitCode()).To(Equal(1))
+		Expect(session.Err).To(gbytes.Say(`--yes`))
+
+		after, err := os.ReadFile(configPath)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(after).To(Equal(before))
+	})
+
+	It("deletes with --yes without asking", func() {
+		Expect(run("add", "to-delete", "-e", "A=a").ExitCode()).To(Equal(0))
+		session := run("delete", "to-delete", "-y")
+		Expect(session.ExitCode()).To(Equal(0))
+		Expect(session.Out).To(gbytes.Say(`deleted successfully`))
+		Expect(run("show", "to-delete").ExitCode()).To(Equal(1))
+	})
+
 	It("prints errors on stderr, not stdout", func() {
 		session := run("show", "profile-that-does-not-exist")
 		Expect(session.ExitCode()).NotTo(Equal(0))

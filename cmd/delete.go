@@ -17,11 +17,13 @@ func cmdExampleDelete() string {
 	return `
   envp delete profile
   envp del another-profile
+  envp delete profile --yes
   `
 }
 
 // deleteCommand delete/remove environment variable profile and it's envionment variables from the config file
 func deleteCommand() *cobra.Command {
+	var yes bool
 	cmd := &cobra.Command{
 		Use:               "delete profile-name",
 		Short:             "Delete environment variable profile",
@@ -41,23 +43,30 @@ func deleteCommand() *cobra.Command {
 				return err
 			}
 
+			// without --yes, a person has to confirm. fail rather than wait for an
+			// answer that a script or agent can't give
+			if !yes && !isInteractive(cmd.InOrStdin()) {
+				return fmt.Errorf("refusing to delete profile %s without confirmation: stdin is not a terminal. use --yes to delete without asking", profile.Name)
+			}
+
 			// set default="" if default profile is being deleted
 			if profile.IsDefault {
 				cfg.SetDefault("")
 				cmd.PrintErrln(color.YellowString("WARN: You are deleting default profile '%s'. please set default profile once it is deleted", profile.Name))
 			}
-			// ask y/n decision before proceed delete
-			prompt := prompt.NewPromptConfirm(fmt.Sprintf("Delete profile %s", color.RedString(profile.Name)))
-			// set cmd's  in or stdin into prompt
-			prompt.SetIn(cmd.InOrStdin())
-			// prompt.SetOut(cmd.OutOrStdout())
-			if prompt.Prompt() {
-				// delete profile
-				cfg.DeleteProfile(profile.Name)
-			} else {
-				fmt.Fprintln(cmd.OutOrStdout(), "Cancelled")
-				return nil
+
+			if !yes {
+				// ask y/n decision before proceed delete
+				prompt := prompt.NewPromptConfirm(fmt.Sprintf("Delete profile %s", color.RedString(profile.Name)))
+				// set cmd's  in or stdin into prompt
+				prompt.SetIn(cmd.InOrStdin())
+				if !prompt.Prompt() {
+					fmt.Fprintln(cmd.OutOrStdout(), "Cancelled")
+					return nil
+				}
 			}
+
+			cfg.DeleteProfile(profile.Name)
 			if err := configFile.Save(); err != nil {
 				return err
 			}
@@ -65,5 +74,6 @@ func deleteCommand() *cobra.Command {
 			return nil
 		},
 	}
+	cmd.Flags().BoolVarP(&yes, "yes", "y", false, "delete without asking for confirmation")
 	return cmd
 }
