@@ -100,6 +100,16 @@ var _ = Describe("Edit Command", func() {
 		})
 	})
 
+	When("pass an env flag without =", func() {
+		BeforeEach(func() {
+			args = append(args, "lab.cluster1", "-e", "NO_EQUALS")
+		})
+		It("should be error that names the bad value", func() {
+			Expect(err).Should(HaveOccurred())
+			Expect(err.Error()).Should(ContainSubstring("NO_EQUALS"))
+		})
+	})
+
 	When("pass multiple profile names", func() {
 		BeforeEach(func() {
 			args = append(args, "lab.cluster1", "lab.cluster2", "-d", "some-desc", "-e", "env=var")

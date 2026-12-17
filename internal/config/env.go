@@ -45,50 +45,48 @@ func (e Envs) String() string {
 	return r
 }
 
-// ParseEnvFlagToMap parse string format "env=val" to map "env: val". it can be used fo dup check from slice of Env
-func ParseEnvFlagToMap(envs []string) map[string]string {
+// ParseEnvFlag parses one "NAME=value" flag value. it splits on the first "=",
+// so the value may contain "=" (base64, URLs with query strings). the value may
+// be empty. an entry with no "=" or with an empty name is an error.
+func ParseEnvFlag(s string) (name, value string, err error) {
+	name, value, found := strings.Cut(s, "=")
+	name = strings.TrimSpace(name)
+	if !found {
+		return "", "", fmt.Errorf("invalid env %q: must be NAME=value", s)
+	}
+	if name == "" {
+		return "", "", fmt.Errorf("invalid env %q: name is empty", s)
+	}
+	return name, value, nil
+}
 
+// ParseEnvFlagToMap parses "NAME=value" flag values into a map of name to value.
+// it returns nil for no values, and an error for the first invalid value.
+func ParseEnvFlagToMap(envs []string) (map[string]string, error) {
 	if len(envs) == 0 {
-		return nil
+		return nil, nil
 	}
 
 	r := map[string]string{}
-
 	for _, s := range envs {
-		ev := strings.Split(s, "=")
-		if len(ev) != 2 {
-			// TODO: handle unexpected format
-			continue
-		} else {
-			r[ev[0]] = ev[1]
+		name, value, err := ParseEnvFlag(s)
+		if err != nil {
+			return nil, err
 		}
+		r[name] = value
 	}
-	return r
+	return r, nil
 }
 
-// ParseEnvFlagToEnv parse slice of string "var=val" to []ENV
-func ParseEnvFlagToEnv(args []string) Envs {
-	if len(args) == 0 {
-		return nil
+// ParseEnvFlagToEnv parses "NAME=value" flag values into sorted Envs.
+// it returns nil for no values, and an error for the first invalid value.
+// when a name is given more than once, the last value wins.
+func ParseEnvFlagToEnv(args []string) (Envs, error) {
+	m, err := ParseEnvFlagToMap(args)
+	if err != nil || m == nil {
+		return nil, err
 	}
-
-	r := []*Env{}
-
-	for _, s := range args {
-		ev := strings.Split(s, "=")
-		if len(ev) != 2 {
-			// TODO: handle unexpected format
-			//fmt.Println("WARN: wrong format of env item. it must be var=val.", ev, "will be ignored")
-			continue
-		} else {
-			r = append(r, &Env{
-				Name:  ev[0],
-				Value: ev[1],
-			})
-		}
-	}
-	SortEnv(r)
-	return r
+	return MapToEnv(m), nil
 }
 
 // MapToEnv parse string map to slice of Env

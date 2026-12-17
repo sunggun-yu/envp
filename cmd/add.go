@@ -57,7 +57,11 @@ func addCommand() *cobra.Command {
 				Desc: flags.desc,
 				Env:  []*config.Env{},
 			}
-			profile.Env = config.ParseEnvFlagToEnv(flags.env)
+			envs, err := config.ParseEnvFlagToEnv(flags.env)
+			if err != nil {
+				return err
+			}
+			profile.Env = envs
 
 			// set profile
 			cfg.SetProfile(name, profile)

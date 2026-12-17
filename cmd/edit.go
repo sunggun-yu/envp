@@ -59,7 +59,10 @@ func editCommand() *cobra.Command {
 
 			// update env
 			// parse flag.env into a map for easy checking
-			menv := config.ParseEnvFlagToMap(flags.env)
+			menv, err := config.ParseEnvFlagToMap(flags.env)
+			if err != nil {
+				return err
+			}
 			if menv != nil {
 				// loop profile.Env and check if flag.env has updated value(exist)
 				for _, e := range profile.Env {
