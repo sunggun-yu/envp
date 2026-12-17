@@ -140,7 +140,7 @@ func (s *ShellCommand) createCommand(envs *config.Envs, cmd string, arg ...strin
 
 // valueDelimiter ends the here-document that parseEnvs feeds the value through.
 // it is unlikely to appear alone on a line in a value.
-const valueDelimiter = "__ENVP_VALUE_END_7f3a__"
+const valueDelimiter = "__ENVP_END_OF_VALUE__"
 
 // parseEnvs resolves Env values with the shell, in order. a value is fed to the
 // shell as an unquoted here-document, so $VAR, ${VAR}, $(...) and backticks are
