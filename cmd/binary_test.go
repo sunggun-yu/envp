@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -93,6 +94,52 @@ var _ = Describe("envp binary", Ordered, func() {
 		Expect(session.Err.Contents()).To(BeEmpty())
 	})
 
+	DescribeTable("exits with the command's exit code",
+		func(args []string, code int) {
+			session := run(args...)
+			Expect(session.ExitCode()).To(Equal(code))
+			Expect(session.Err.Contents()).NotTo(ContainSubstring("exit status"))
+		},
+		Entry("success", []string{"docker", "--", "sh", "-c", "exit 0"}, 0),
+		Entry("exit 1", []string{"docker", "--", "sh", "-c", "exit 1"}, 1),
+		Entry("exit 7", []string{"docker", "--", "sh", "-c", "exit 7"}, 7),
+		Entry("exit 255", []string{"docker", "--", "sh", "-c", "exit 255"}, 255),
+		Entry("killed by SIGTERM", []string{"docker", "--", "sh", "-c", "kill -TERM $$"}, 128+15),
+	)
+
+	It("passes through stdout and stderr of a failing command", func() {
+		session := run("docker", "--", "sh", "-c", "echo out; echo err >&2; exit 3")
+		Expect(session.ExitCode()).To(Equal(3))
+		Expect(string(session.Out.Contents())).To(Equal("out\n"))
+		Expect(string(session.Err.Contents())).To(Equal("err\n"))
+	})
+
+	It("exits 127 when the command is not found", func() {
+		session := run("docker", "--", "envp-command-that-does-not-exist")
+		Expect(session.ExitCode()).To(Equal(127))
+		Expect(session.Err).To(gbytes.Say(`envp-command-that-does-not-exist`))
+	})
+
+	It("exits with the init-script's code and reports it", func() {
+		session := run("failing-init", "--", "sh", "-c", "exit 0")
+		Expect(session.ExitCode()).To(Equal(4))
+		Expect(session.Err).To(gbytes.Say(`init-script`))
+	})
+
+	It("exits 1 for envp's own errors", func() {
+		session := run("profile-that-does-not-exist", "--", "sh", "-c", "exit 0")
+		Expect(session.ExitCode()).To(Equal(1))
+	})
+
+	It("exits with the shell's exit code from start", func() {
+		c := exec.Command(binPath, "start", "docker")
+		c.Env = append(os.Environ(), "HOME="+home, "NO_COLOR=1", "SHELL=/bin/sh")
+		c.Stdin = strings.NewReader("exit 5\n")
+		session, err := gexec.Start(c, GinkgoWriter, GinkgoWriter)
+		Expect(err).NotTo(HaveOccurred())
+		Eventually(session).Should(gexec.Exit(5))
+	})
+
 	It("prints errors on stderr, not stdout", func() {
 		session := run("show", "profile-that-does-not-exist")
 		Expect(session.ExitCode()).NotTo(Equal(0))
@@ -108,6 +155,12 @@ profiles:
     env:
       - name: DOCKER_HOST
         value: ssh://meow@192.168.1.40
+  failing-init:
+    desc: init-script that fails
+    env:
+      - name: A
+        value: a
+    init-script: exit 4
   values:
     desc: values that need quoting
     env:

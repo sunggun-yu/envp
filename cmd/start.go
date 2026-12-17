@@ -53,10 +53,9 @@ func startCommand(sh *shell.ShellCommand) *cobra.Command {
 				return err
 			}
 
-			// ignore error message from shell. let shell print out the errors
-			sh.StartShell(profile, flags.skipInitScript)
-
-			return nil
+			// the shell prints its own errors. return the error so envp exits with
+			// the shell's exit code
+			return sh.StartShell(profile, flags.skipInitScript)
 		},
 	}
 
