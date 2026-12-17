@@ -23,6 +23,7 @@ func cmdExampleDelete() string {
 
 // deleteCommand delete/remove environment variable profile and it's envionment variables from the config file
 func deleteCommand() *cobra.Command {
+	var force bool
 	var yes bool
 	cmd := &cobra.Command{
 		Use:               "delete profile-name",
@@ -36,6 +37,11 @@ func deleteCommand() *cobra.Command {
 			cfg, err := configFile.Read()
 			if err != nil {
 				return err
+			}
+			if !force {
+				if err := configFile.CheckRewritable(); err != nil {
+					return err
+				}
 			}
 			profile, err := currentProfile(cfg, args)
 			if err != nil {
@@ -75,5 +81,6 @@ func deleteCommand() *cobra.Command {
 		},
 	}
 	cmd.Flags().BoolVarP(&yes, "yes", "y", false, "delete without asking for confirmation")
+	cmd.Flags().BoolVar(&force, "force", false, "save even if the config file has anchors, comments or extra top-level keys that saving drops")
 	return cmd
 }

@@ -32,6 +32,7 @@ func cmdExampleAdd() string {
 
 // addCommand add/create environment variable profile and it's envionment variables in the config file
 func addCommand() *cobra.Command {
+	var force bool
 	// add flags
 	var flags addFlags
 
@@ -50,6 +51,11 @@ func addCommand() *cobra.Command {
 			cfg, err := configFile.Read()
 			if err != nil {
 				return err
+			}
+			if !force {
+				if err := configFile.CheckRewritable(); err != nil {
+					return err
+				}
 			}
 
 			name := args[0]
@@ -84,5 +90,6 @@ func addCommand() *cobra.Command {
 	cmd.Flags().StringVarP(&flags.desc, "desc", "d", "", "description of profile")
 	cmd.Flags().StringArrayVarP(&flags.env, "env", "e", []string{}, "'VAR=VAL' format of string")
 	cmd.MarkFlagRequired("env")
+	cmd.Flags().BoolVar(&force, "force", false, "save even if the config file has anchors, comments or extra top-level keys that saving drops")
 	return cmd
 }
