@@ -1,8 +1,12 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
+	"io"
 	"os"
+	"os/exec"
+	"syscall"
 
 	"github.com/spf13/cobra"
 	"github.com/sunggun-yu/envp/internal/config"
@@ -32,9 +36,39 @@ func initConfig() {
 
 // Execute execute the root command and sub commands
 func Execute() {
-	if err := rootCmd.Execute(); err != nil {
-		os.Exit(1)
+	if code := handleError(rootCmd.ErrOrStderr(), rootCmd.Execute()); code != 0 {
+		os.Exit(code)
 	}
+}
+
+// handleError prints err and returns the exit code envp should exit with.
+// when the command envp ran fails, envp exits with that command's exit code and
+// prints nothing, since the command already reported its own error.
+// killed by signal n exits 128+n and a command that isn't found exits 127,
+// following shell conventions. any other error exits 1.
+func handleError(w io.Writer, err error) int {
+	if err == nil {
+		return 0
+	}
+
+	var exitErr *exec.ExitError
+	if errors.As(err, &exitErr) {
+		// an error that wraps the exit status, such as a failed init-script,
+		// still needs a message to say what failed
+		if _, direct := err.(*exec.ExitError); !direct {
+			fmt.Fprintln(w, "Error:", err)
+		}
+		if ws, ok := exitErr.Sys().(syscall.WaitStatus); ok && ws.Signaled() {
+			return 128 + int(ws.Signal())
+		}
+		return exitErr.ExitCode()
+	}
+
+	fmt.Fprintln(w, "Error:", err)
+	if errors.Is(err, exec.ErrNotFound) {
+		return 127
+	}
+	return 1
 }
 
 // SetVersion set the version of command
@@ -74,6 +108,7 @@ func rootCommand(sh *shell.ShellCommand) *cobra.Command {
 		Use:               "envp profile-name [flags] -- [command line to execute, e.g. kubectl]",
 		Short:             "ENVP is cli wrapper that sets environment variables by profile when you execute the command line",
 		SilenceUsage:      true,
+		SilenceErrors:     true, // errors are printed by Execute, which also sets the exit code
 		Example:           cmdExampleRoot(),
 		ValidArgsFunction: validArgsProfileList,
 		Args: cobra.MatchAll(
