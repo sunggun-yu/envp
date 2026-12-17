@@ -138,23 +138,31 @@ func (s *ShellCommand) createCommand(envs *config.Envs, cmd string, arg ...strin
 	return c
 }
 
-// parseEnvs parse Env values with shell echo
+// valueDelimiter ends the here-document that parseEnvs feeds the value through.
+// it is unlikely to appear alone on a line in a value.
+const valueDelimiter = "__ENVP_VALUE_END_7f3a__"
+
+// parseEnvs resolves Env values with the shell, in order. a value is fed to the
+// shell as an unquoted here-document, so $VAR, ${VAR}, $(...) and backticks are
+// expanded while whitespace, quotes, globs and characters such as ; | > are
+// kept as they are. a leading ~ is expanded to the home directory.
 func parseEnvs(envs config.Envs) (errs error) {
 	for _, e := range envs {
-		// parse env value with shell echo
-		cmd := exec.Command("/bin/sh", "-c", fmt.Sprintf("echo %s", e.Value))
+		script := fmt.Sprintf("%s <<%s\n%s\n%s\n", catPath(), valueDelimiter, e.Value, valueDelimiter)
+		cmd := exec.Command("/bin/sh", "-c", script)
 		// append envs to cmd that runs command substitution as well to support the case that reuse env var as ref with substitution
 		cmd.Env = os.Environ()
 		cmd.Env = append(cmd.Env, envs.Strings()...)
 
-		// it never occurs error since it is processed with shell echo.
-		// so that, it will not exit 1 even command substitution has error. and just print out empty line when it errors
+		// a failing command substitution does not fail the script. it produces
+		// empty output, which is reported below
 		output, _ := cmd.Output()
 		// trim new lines from result
 		result := strings.TrimRight(string(output), "\r\n")
 		// use os.ExpandEnv to replace all the ${var} or $var in the string according to the values of the current environment variables.
-		// so that $HOME will be replaced to current user's abs home dir
+		// it resolves a reference to a variable that is defined later in the profile
 		result = os.ExpandEnv(result)
+		result = expandHome(result)
 
 		if len(e.Value) > 0 && len(result) == 0 {
 			// join errors
@@ -164,6 +172,28 @@ func parseEnvs(envs config.Envs) (errs error) {
 		}
 	}
 	return errs
+}
+
+// catPath returns the path of cat from envp's own PATH, since a profile may
+// set its own PATH for the shell that resolves the values
+func catPath() string {
+	if p, err := exec.LookPath("cat"); err == nil {
+		return p
+	}
+	return "cat"
+}
+
+// expandHome replaces a leading ~ with the home directory, as a shell does for
+// an unquoted word
+func expandHome(v string) string {
+	if v != "~" && !strings.HasPrefix(v, "~/") {
+		return v
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return v
+	}
+	return home + v[1:]
 }
 
 // appendEnvpProfile set ENVP_PROFILE env var to leverage profile info in the shell prompt, such as starship.
