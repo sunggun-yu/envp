@@ -3,7 +3,9 @@ package cmd
 import (
 	"bytes"
 	"fmt"
+	"io"
 	"os"
+	"strings"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -107,7 +109,27 @@ var _ = Describe("Show", func() {
 		It("should print out environment variable sets", func() {
 			p, _ := cfg.Profile(profileName)
 			for _, e := range p.Env {
-				Expect(stdout.String()).To(ContainSubstring(fmt.Sprintf("export %s", e.String())))
+				Expect(stdout.String()).To(ContainSubstring(fmt.Sprintf("export %s=%q;", e.Name, e.Value)))
+			}
+		})
+	})
+
+	When("execute the show command with export flag on a terminal", func() {
+		profileName := "lab.cluster1"
+		BeforeEach(func() {
+			args = append(args, profileName, "--export")
+			original := isTerminal
+			isTerminal = func(io.Writer) bool { return true }
+			DeferCleanup(func() { isTerminal = original })
+		})
+		It("should print the usage hint on stderr", func() {
+			Expect(err).ToNot(HaveOccurred())
+			Expect(stderr.String()).To(ContainSubstring("# profile: " + profileName))
+			Expect(stderr.String()).To(ContainSubstring("--export"))
+		})
+		It("should keep stdout to export lines only", func() {
+			for _, line := range strings.Split(strings.TrimSpace(stdout.String()), "\n") {
+				Expect(line).To(HavePrefix("export "))
 			}
 		})
 	})

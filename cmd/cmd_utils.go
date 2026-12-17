@@ -20,8 +20,8 @@ func currentProfile(cfg *config.Config, args []string) (profile *config.NamedPro
 
 // print command example
 func printExample(cmd *cobra.Command) {
-	cmd.Println("Example:")
-	cmd.Println(cmd.Example)
+	cmd.PrintErrln("Example:")
+	cmd.PrintErrln(cmd.Example)
 }
 
 // check the error type and print out command help for specific error types

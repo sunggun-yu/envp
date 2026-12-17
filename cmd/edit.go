@@ -1,6 +1,8 @@
 package cmd
 
 import (
+	"fmt"
+
 	"github.com/spf13/cobra"
 	"github.com/sunggun-yu/envp/internal/config"
 )
@@ -72,7 +74,7 @@ func editCommand() *cobra.Command {
 				return err
 			}
 
-			cmd.Println("Profile", profile.Name, "updated successfully")
+			fmt.Fprintln(cmd.OutOrStdout(), "Profile", profile.Name, "updated successfully")
 
 			return nil
 		},

@@ -2,7 +2,11 @@ package cmd
 
 import (
 	"fmt"
+	"io"
+	"os"
+	"strings"
 
+	"github.com/mattn/go-isatty"
 	"github.com/spf13/cobra"
 )
 
@@ -47,18 +51,24 @@ func showCommand() *cobra.Command {
 				return err
 			}
 
-			cmd.Println("# profile:", profile.Name)
+			out := cmd.OutOrStdout()
 			if flags.export {
-				cmd.Println("# you can export env vars of profile with following command")
-				cmd.Println("# eval $(envp show --export)")
-				cmd.Println("# eval $(envp show profile-name --export)")
-				cmd.Println("")
-			}
-			for _, e := range profile.Env {
-				if flags.export {
-					cmd.Print("export ")
+				// stdout must hold only shell code, so `eval $(envp show --export)` works
+				// with or without quotes. the usage hint is shown only when a person is
+				// looking at the output directly, and it goes to stderr.
+				if isTerminal(out) {
+					cmd.PrintErrln("# profile:", profile.Name)
+					cmd.PrintErrln("# export env vars of the profile with: eval \"$(envp show", profile.Name, "--export)\"")
 				}
-				cmd.Println(fmt.Sprint(e.Name, "=", e.Value))
+				for _, e := range profile.Env {
+					fmt.Fprintf(out, "export %s=%s;\n", e.Name, quoteExportValue(e.Value))
+				}
+				return nil
+			}
+
+			fmt.Fprintln(out, "# profile:", profile.Name)
+			for _, e := range profile.Env {
+				fmt.Fprintln(out, fmt.Sprint(e.Name, "=", e.Value))
 			}
 			return nil
 		},
@@ -66,4 +76,19 @@ func showCommand() *cobra.Command {
 
 	cmd.Flags().BoolVarP(&flags.export, "export", "e", false, "show env vars with export command")
 	return cmd
+}
+
+// quoteExportValue wraps a value in double quotes for an export statement.
+// double quotes keep spaces and glob characters intact while still letting
+// the shell expand $VAR and $(...) references, as profile values expect.
+func quoteExportValue(v string) string {
+	r := strings.NewReplacer(`\`, `\\`, `"`, `\"`)
+	return `"` + r.Replace(v) + `"`
+}
+
+// isTerminal reports whether w is a terminal. it is a variable so tests can
+// simulate a terminal.
+var isTerminal = func(w io.Writer) bool {
+	f, ok := w.(*os.File)
+	return ok && (isatty.IsTerminal(f.Fd()) || isatty.IsCygwinTerminal(f.Fd()))
 }

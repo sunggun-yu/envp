@@ -1,0 +1,124 @@
+package cmd
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+
+	. "github.com/onsi/ginkgo/v2"
+	. "github.com/onsi/gomega"
+	"github.com/onsi/gomega/gbytes"
+	"github.com/onsi/gomega/gexec"
+)
+
+// These specs build the real envp binary and run it as a separate process,
+// without injecting any output buffers. They catch problems that in-process
+// specs using cmd.SetOut can't see, such as output going to the wrong stream.
+var _ = Describe("envp binary", Ordered, func() {
+	var (
+		binPath string
+		home    string
+	)
+
+	// run executes the envp binary with HOME pointing at a temporary config
+	run := func(args ...string) *gexec.Session {
+		c := exec.Command(binPath, args...)
+		c.Env = append(os.Environ(), "HOME="+home, "NO_COLOR=1")
+		session, err := gexec.Start(c, GinkgoWriter, GinkgoWriter)
+		Expect(err).NotTo(HaveOccurred())
+		Eventually(session).Should(gexec.Exit())
+		return session
+	}
+
+	BeforeAll(func() {
+		var err error
+		binPath, err = gexec.Build("github.com/sunggun-yu/envp")
+		Expect(err).NotTo(HaveOccurred())
+		DeferCleanup(gexec.CleanupBuildArtifacts)
+
+		home = GinkgoT().TempDir()
+		configDir := filepath.Join(home, ".config", "envp")
+		Expect(os.MkdirAll(configDir, 0o755)).To(Succeed())
+		Expect(os.WriteFile(filepath.Join(configDir, "config.yaml"), []byte(binaryTestConfig), 0o600)).To(Succeed())
+	})
+
+	It("prints the profile list on stdout", func() {
+		session := run("list")
+		Expect(session.ExitCode()).To(Equal(0))
+		Expect(session.Out).To(gbytes.Say(`docker`))
+		Expect(session.Err.Contents()).To(BeEmpty())
+	})
+
+	It("prints show output on stdout", func() {
+		session := run("show", "docker")
+		Expect(session.ExitCode()).To(Equal(0))
+		Expect(session.Out).To(gbytes.Say(`# profile: docker`))
+		Expect(session.Out).To(gbytes.Say(`DOCKER_HOST=`))
+		Expect(session.Err.Contents()).To(BeEmpty())
+	})
+
+	It("prints export lines on stdout", func() {
+		session := run("show", "docker", "--export")
+		Expect(session.ExitCode()).To(Equal(0))
+		Expect(session.Out).To(gbytes.Say(`export DOCKER_HOST=`))
+		Expect(session.Err.Contents()).To(BeEmpty())
+	})
+
+	// evalIn runs a shell script that has $ENVP set to the envp binary
+	evalIn := func(script string) string {
+		c := exec.Command("/bin/sh", "-c", script)
+		c.Env = append(os.Environ(), "HOME="+home, "NO_COLOR=1", "ENVP="+binPath, "SOME_VAR=expanded")
+		session, err := gexec.Start(c, GinkgoWriter, GinkgoWriter)
+		Expect(err).NotTo(HaveOccurred())
+		Eventually(session).Should(gexec.Exit(0))
+		return string(session.Out.Contents())
+	}
+
+	DescribeTable("export works with eval in a real shell",
+		func(script, expected string) {
+			Expect(evalIn(script)).To(Equal(expected))
+		},
+		Entry("quoted eval", `eval "$("$ENVP" show docker --export)"; printf '%s' "$DOCKER_HOST"`, "ssh://meow@192.168.1.40"),
+		Entry("unquoted eval", `eval $("$ENVP" show docker --export); printf '%s' "$DOCKER_HOST"`, "ssh://meow@192.168.1.40"),
+		Entry("keeps every variable", `eval "$("$ENVP" show values --export)"; printf '%s|%s' "$FIRST" "$SECOND"`, "one|two"),
+		Entry("keeps spaces and globs", `eval "$("$ENVP" show values --export)"; printf '%s' "$SPACES"`, "hello   world *"),
+		Entry("keeps double quotes", `eval "$("$ENVP" show values --export)"; printf '%s' "$QUOTED"`, `say "hi"`),
+		Entry("expands variables", `eval "$("$ENVP" show values --export)"; printf '%s' "$REF"`, "expanded/x"),
+	)
+
+	It("prints the version on stdout", func() {
+		session := run("version")
+		Expect(session.ExitCode()).To(Equal(0))
+		Expect(session.Out.Contents()).NotTo(BeEmpty())
+		Expect(session.Err.Contents()).To(BeEmpty())
+	})
+
+	It("prints errors on stderr, not stdout", func() {
+		session := run("show", "profile-that-does-not-exist")
+		Expect(session.ExitCode()).NotTo(Equal(0))
+		Expect(session.Out.Contents()).To(BeEmpty())
+		Expect(session.Err).To(gbytes.Say(`profile-that-does-not-exist`))
+	})
+})
+
+const binaryTestConfig = `default: docker
+profiles:
+  docker:
+    desc: docker
+    env:
+      - name: DOCKER_HOST
+        value: ssh://meow@192.168.1.40
+  values:
+    desc: values that need quoting
+    env:
+      - name: FIRST
+        value: one
+      - name: SECOND
+        value: two
+      - name: SPACES
+        value: "hello   world *"
+      - name: QUOTED
+        value: 'say "hi"'
+      - name: REF
+        value: $SOME_VAR/x
+`

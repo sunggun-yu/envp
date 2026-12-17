@@ -23,7 +23,7 @@ func init() {
 // initConfig initialize the config file
 func initConfig() {
 	if cfg, err := config.NewConfigFile(configFileName); err != nil {
-		fmt.Println(err)
+		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	} else {
 		configFile = cfg

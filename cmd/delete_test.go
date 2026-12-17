@@ -132,8 +132,8 @@ var _ = Describe("Edit Command", func() {
 			input = "y"
 		})
 
-		It("should display warning message of deleting default profile", func() {
-			Expect(stdout.String()).Should(ContainSubstring("WARN: "))
+		It("should display warning message of deleting default profile on stderr", func() {
+			Expect(stderr.String()).Should(ContainSubstring("WARN: "))
 		})
 
 		It("should not be error", func() {

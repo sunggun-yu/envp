@@ -1,6 +1,8 @@
 package cmd
 
 import (
+	"fmt"
+
 	"github.com/fatih/color"
 	"github.com/spf13/cobra"
 )
@@ -44,7 +46,7 @@ func useCommand() *cobra.Command {
 			}
 			// just exit if selected profile is already default
 			if profile.IsDefault {
-				cmd.Println("Profile", profile.Name, "is already set as default")
+				fmt.Fprintln(cmd.OutOrStdout(), "Profile", profile.Name, "is already set as default")
 				return nil
 			}
 
@@ -55,7 +57,7 @@ func useCommand() *cobra.Command {
 				return err
 			}
 
-			cmd.Println("Default profile is set to", color.GreenString(cfg.Default))
+			fmt.Fprintln(cmd.OutOrStdout(), "Default profile is set to", color.GreenString(cfg.Default))
 
 			return nil
 		},
