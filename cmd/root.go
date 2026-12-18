@@ -144,7 +144,7 @@ func rootCommand(sh *shell.ShellCommand) *cobra.Command {
 			*/
 			switch {
 			case cmd.ArgsLenAtDash() == 0:
-				profile, err = cfg.DefaultProfile()
+				profile, err = defaultProfile(cmd, cfg)
 				command = args
 			case cmd.ArgsLenAtDash() > 0:
 				profile, err = cfg.Profile(args[0])

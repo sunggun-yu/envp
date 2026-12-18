@@ -27,7 +27,7 @@ func useCommand() *cobra.Command {
 	var force bool
 	cmd := &cobra.Command{
 		Use:          "use profile-name",
-		Short:        "Set default environment variable profile",
+		Short:        "Set default environment variable profile (deprecated)",
 		SilenceUsage: true,
 		Args: cobra.MatchAll(
 			arg0AsProfileName(),
@@ -35,6 +35,7 @@ func useCommand() *cobra.Command {
 		Example:           cmdExampleUse(),
 		ValidArgsFunction: validArgsProfileList,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			cmd.PrintErrln(color.YellowString("WARN: envp use is deprecated and will be removed in envp 2.0. name the profile in each command instead, e.g. envp <profile> -- <command>"))
 
 			cfg, err := configFile.Read()
 			if err != nil {
@@ -45,7 +46,7 @@ func useCommand() *cobra.Command {
 					return err
 				}
 			}
-			profile, err := currentProfile(cfg, args)
+			profile, err := currentProfile(cmd, cfg, args)
 			if err != nil {
 				checkErrorAndPrintCommandExample(cmd, err)
 				return err

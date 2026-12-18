@@ -188,6 +188,29 @@ var _ = Describe("envp binary", Ordered, func() {
 		Expect(run("show", "to-delete").ExitCode()).To(Equal(1))
 	})
 
+	DescribeTable("warns on stderr that the default profile is deprecated",
+		func(args []string, stdin string, warning string) {
+			c := exec.Command(binPath, args...)
+			c.Env = append(os.Environ(), "HOME="+home, "NO_COLOR=1", "SHELL=/bin/sh")
+			c.Stdin = strings.NewReader(stdin)
+			session, err := gexec.Start(c, GinkgoWriter, GinkgoWriter)
+			Expect(err).NotTo(HaveOccurred())
+			Eventually(session).Should(gexec.Exit(0))
+			Expect(string(session.Err.Contents())).To(ContainSubstring(warning))
+			Expect(string(session.Out.Contents())).NotTo(ContainSubstring("deprecated"))
+		},
+		Entry("envp -- command", []string{"--", "true"}, "", "the default profile is deprecated"),
+		Entry("show", []string{"show"}, "", "the default profile is deprecated"),
+		Entry("start", []string{"start"}, "exit 0\n", "the default profile is deprecated"),
+		Entry("use", []string{"use", "docker"}, "", "envp use is deprecated"),
+	)
+
+	It("does not warn when the profile is named", func() {
+		session := run("docker", "--", "true")
+		Expect(session.ExitCode()).To(Equal(0))
+		Expect(session.Err.Contents()).To(BeEmpty())
+	})
+
 	It("prints errors on stderr, not stdout", func() {
 		session := run("show", "profile-that-does-not-exist")
 		Expect(session.ExitCode()).NotTo(Equal(0))
