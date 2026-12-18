@@ -58,7 +58,7 @@ func deleteCommand() *cobra.Command {
 			// set default="" if default profile is being deleted
 			if profile.IsDefault {
 				cfg.SetDefault("")
-				cmd.PrintErrln(color.YellowString("WARN: You are deleting default profile '%s'. please set default profile once it is deleted", profile.Name))
+				cmd.PrintErrln(color.YellowString("WARN: '%s' was the default profile. name a profile to run from now on", profile.Name))
 			}
 
 			if !yes {

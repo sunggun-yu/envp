@@ -18,7 +18,7 @@ type startFlags struct {
 // example of delete command
 func cmdExampleStart() string {
 	return `
-  # start new shell session with default profile
+  # start new shell session with the default profile (deprecated)
   envp start
 
   # start new shell session with specific profile

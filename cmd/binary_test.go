@@ -150,8 +150,16 @@ var _ = Describe("envp binary", Ordered, func() {
 				Expect(string(b)).To(ContainSubstring("default: " + wantDefault + "\n"))
 			}
 			Expect(run("b", "--", "true").ExitCode()).To(Equal(0))
+			if wantDefault == "" {
+				for _, args := range [][]string{{"--", "true"}, {"start"}} {
+					s := run(args...)
+					Expect(s.ExitCode()).To(Equal(1), "envp %v", args)
+					Expect(string(s.Err.Contents())).To(ContainSubstring("Error: no profile given and no default set\n"))
+				}
+			}
 		},
 		Entry("empty file", "", ""),
+		Entry("empty default", "default: \"\"\nprofiles:\n  a:\n    desc: a\n", ""),
 		Entry("no default", "profiles:\n  a:\n    desc: a\n", ""),
 		Entry("existing default", "default: a\nprofiles:\n  a:\n    desc: a\n", "a"),
 	)
