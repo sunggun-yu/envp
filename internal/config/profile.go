@@ -14,7 +14,7 @@ type Profiles map[string]*Profile
 type Profile struct {
 	// set it with mapstructure remain to unmarshal config file item `profiles` as Profile
 	// yaml inline fixed the nested profiles issue
-	Profiles   Profiles    `mapstructure:",remain" yaml:",inline"`
+	Profiles   Profiles    `mapstructure:",remain" yaml:"-"`
 	Desc       string      `mapstructure:"desc" yaml:"desc,omitempty"`
 	Env        Envs        `mapstructure:"env" yaml:"env,omitempty"`
 	InitScript interface{} `mapstructure:"init-script" yaml:"init-script,omitempty"`

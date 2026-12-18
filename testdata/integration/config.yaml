@@ -1,0 +1,323 @@
+# Integration test config. It mirrors the shapes of a large real config with
+# fake values: anchor-holder top-level blocks, block-scalar init-script
+# anchors, merge keys in env lists, nested groups and comments.
+default: cloud.dev.app-1
+
+# shared env items and scripts for "cloud" clusters
+commons-cloud:
+  https-proxy: &commons-cloud-https-proxy
+    name: HTTPS_PROXY
+    value: http://proxy.example.com:3128
+  no-proxy: &commons-cloud-no-proxy
+    name: NO_PROXY
+    value: localhost,127.0.0.1,.svc,.example.internal
+  kubeconfig: &commons-cloud-kubeconfig
+    name: KUBECONFIG
+    value: $HOME/.kube/$CLUSTER_NAME
+  env-init:
+    login: &commons-cloud-env-init-login |
+      if [ -z "$CLOUD_PROJECT" ]; then
+          echo "CLOUD_PROJECT is not set"
+          exit 1
+      fi
+      echo "logged in to $CLOUD_PROJECT"
+
+    kubeconfig: &commons-cloud-env-init-kubeconfig |
+      echo "writing kubeconfig" \
+        --project $CLOUD_PROJECT \
+        --cluster $CLUSTER_NAME \
+        --file $HOME/.kube/$CLUSTER_NAME
+
+    # same shape as a real shared script: comments, commented-out lines,
+    # ~ and $HOME, command substitution over several lines, and env vars that
+    # come from the profile and from merged anchors
+    k8s-api-proxy: &commons-cloud-env-init-k8s-api-proxy |
+      # configure k8s-api-proxy
+      echo "retrieving k8s-api-proxy ..."
+      # echo "project id: ${CLOUD_PROJECT}"
+      mkdir -p ~/.kube/proxies
+      proxy_subnetwork=$(cloudctl clusters describe $CLUSTER_NAME --project $CLOUD_PROJECT | sed 's/.*"subnetwork": "\([^"]*\)".*/\1/')
+      echo "proxy subnetwork: $proxy_subnetwork"
+      proxy_ip=$(cloudctl rules list \
+        --project $CLOUD_PROJECT \
+        --filter "subnetwork: $proxy_subnetwork AND description: api-proxy" \
+        | sed 's/.*"IPAddress": "\([^"]*\)".*/\1/'
+      )
+      echo "proxy ip: $proxy_ip"
+      echo $proxy_ip > $HOME/.kube/proxies/${CLOUD_PROJECT}_${CLUSTER_NAME}
+      echo $HTTPS_PROXY
+
+# shared scripts for on-prem clusters
+commons-onprem:
+  env-init:
+    login: &commons-onprem-env-init-login |
+      echo "login to rancher at $RANCHER_URL"
+    kubeconfig: &commons-onprem-env-init-kubeconfig |
+      echo "kubeconfig for $CLUSTER_NAME"
+
+commons-onprem-sandbox:
+  env-init:
+    login: &commons-onprem-sandbox-env-init-login |
+      echo "sandbox login"
+
+# shared AWS login: runs `aws sso login` only when the SSO session has
+# expired, and writes everything to stderr so stdout can be piped
+commons-aws:
+  env-init:
+    login-sso: &commons-aws-env-init-login-sso |
+      sso_profile="${SOURCE_PROFILE:-$AWS_PROFILE}"
+      if ! aws sts get-caller-identity --profile "$sso_profile" >/dev/null 2>&1; then
+        echo "AWS SSO session for $sso_profile expired. Logging in..." >&2
+        aws sso login --profile "$sso_profile" >&2
+      fi
+
+profiles:
+  cloud:
+    desc: cloud clusters
+    dev:
+      desc: cloud dev
+      app-1:
+        desc: cloud dev app-1
+        env:
+          - <<: *commons-cloud-https-proxy
+          - <<: *commons-cloud-no-proxy
+          - <<: *commons-cloud-kubeconfig
+          - name: CLOUD_PROJECT
+            value: dev-project-1
+          - name: CLUSTER_NAME
+            value: dev-app-1
+        init-script:
+          - run: *commons-cloud-env-init-login
+          - run: *commons-cloud-env-init-kubeconfig
+          - run: *commons-cloud-env-init-k8s-api-proxy
+      app-2:
+        desc: cloud dev app-2
+        env:
+          - <<: *commons-cloud-https-proxy
+          - <<: *commons-cloud-kubeconfig
+          - name: CLOUD_PROJECT
+            value: dev-project-2
+          - name: CLUSTER_NAME
+            value: dev-app-2
+          - name: EXTRA_ARGS
+            value: --region=us-central1 --zone=a=b
+        init-script:
+          - run: *commons-cloud-env-init-login
+          - run: *commons-cloud-env-init-kubeconfig
+    prod:
+      desc: cloud prod
+      app-1:
+        desc: cloud prod app-1
+        env:
+          - <<: *commons-cloud-https-proxy
+          - <<: *commons-cloud-no-proxy
+          - <<: *commons-cloud-kubeconfig
+          - name: CLOUD_PROJECT
+            value: prod-project-1
+          - name: CLUSTER_NAME
+            value: prod-app-1
+        init-script:
+          - run: *commons-cloud-env-init-login
+          - run: *commons-cloud-env-init-kubeconfig
+          - run: *commons-cloud-env-init-k8s-api-proxy
+          - run: 'echo "prod: be careful"'
+  onprem:
+    desc: on-prem clusters
+    nonprod:
+      cluster-a:
+        desc: on-prem cluster-a
+        env:
+          - name: RANCHER_URL
+            value: https://rancher.example.internal
+          - name: CLUSTER_NAME
+            value: cluster-a
+          - name: KUBECONFIG
+            value: ~/.kube/cluster-a
+        init-script:
+          - run: *commons-onprem-env-init-login
+          - run: *commons-onprem-env-init-kubeconfig
+      sandbox:
+        desc: on-prem sandbox
+        env:
+          - name: RANCHER_URL
+            value: https://sandbox.example.internal
+          - name: GREETING
+            value: "hello   world *"
+        init-script:
+          - run: *commons-onprem-sandbox-env-init-login
+  # AWS profiles named after ~/.aws/config profiles. lists are not indented
+  # under their key, names are mixed case, and init-scripts are inline
+  # literal blocks that read the profile's own env
+  aws:
+    lab:
+      desc: aws lab account
+      env:
+      - name: AWS_PROFILE
+        value: lab
+      - name: AWS_DEFAULT_REGION
+        value: us-east-1
+      - name: AWS_SDK_LOAD_CONFIG
+        value: "true"
+      init-script:
+        - run: |
+            aws sso login --profile $AWS_PROFILE
+    lab-provisioner:
+      desc: provisioner role, signs in through the lab profile
+      env:
+      - name: SOURCE_PROFILE
+        value: lab
+      - name: AWS_PROFILE
+        value: lab-provisioner
+      - name: AWS_DEFAULT_REGION
+        value: us-east-1
+      - name: AWS_SDK_LOAD_CONFIG
+        value: "true"
+      init-script:
+        - run: |
+            aws sso login --profile ${SOURCE_PROFILE}
+    Team-App-Dev:
+      desc: mixed-case name like an SSO permission set
+      env:
+      - name: AWS_PROFILE
+        value: Team-App-Dev
+      - name: AWS_DEFAULT_REGION
+        value: us-west-2
+      - name: AWS_SDK_LOAD_CONFIG
+        value: "true"
+      init-script:
+        - run: |
+            aws sso login --profile $AWS_PROFILE
+    role-only:
+      desc: role ARN, no init-script
+      env:
+      - name: AWS_ROLE_ARN
+        value: arn:aws:iam::123456789012:role/example-role
+      - name: AWS_DEFAULT_REGION
+        value: us-east-1
+      - name: AWS_SDK_LOAD_CONFIG
+        value: "true"
+    # the current pattern: the shared login-sso anchor, and a provisioner
+    # role whose SSO session comes from SOURCE_PROFILE
+    nonprod:
+      desc: AWS nonprod (human SSO login)
+      env:
+        - name: AWS_PROFILE
+          value: nonprod
+        - name: AWS_DEFAULT_REGION
+          value: us-east-1
+        - name: AWS_SDK_LOAD_CONFIG
+          value: "1"
+      init-script:
+        - run: *commons-aws-env-init-login-sso
+
+    nonprod-provisioner:
+      desc: AWS nonprod as the provisioning role
+      env:
+        - name: SOURCE_PROFILE
+          value: "nonprod"
+        - name: AWS_PROFILE
+          value: nonprod-eks-provisioning
+        - name: AWS_DEFAULT_REGION
+          value: us-east-1
+        - name: AWS_SDK_LOAD_CONFIG
+          value: "1"
+      init-script:
+        - run: *commons-aws-env-init-login-sso
+  # EKS clusters: values refer to env vars defined earlier in the same profile,
+  # KUBECONFIG starts with ~ and uses ${...}, and the init-script runs two
+  # commands, one with line continuations
+  eks:
+    nonprod:
+      app-cluster-1:
+        desc: eks app-cluster-1
+        env:
+        - name: SOURCE_PROFILE
+          value: nonprod
+        - name: ACCOUNT_NAME
+          value: team-nonprod
+        - name: CLUSTER_NAME
+          value: app-cluster-1
+        - name: AWS_PROFILE
+          value: ${ACCOUNT_NAME}-eks-admin
+        - name: AWS_DEFAULT_REGION
+          value: us-east-1
+        - name: AWS_SDK_LOAD_CONFIG
+          value: "true"
+        - name: KUBECONFIG
+          value: ~/.kube/eks-${ACCOUNT_NAME}-${CLUSTER_NAME}
+        init-script:
+          - run: |
+              aws sso login --profile ${SOURCE_PROFILE}
+              aws eks update-kubeconfig \
+                --region us-east-1 \
+                --name ${CLUSTER_NAME} \
+                --kubeconfig ${KUBECONFIG}
+
+      app-cluster-2:
+        desc: eks app-cluster-2
+        env:
+        - name: SOURCE_PROFILE
+          value: nonprod
+        - name: ACCOUNT_NAME
+          value: team-nonprod
+        - name: CLUSTER_NAME
+          value: app-cluster-2
+        - name: AWS_PROFILE
+          value: ${ACCOUNT_NAME}-eks-admin
+        - name: AWS_DEFAULT_REGION
+          value: us-east-1
+        - name: AWS_SDK_LOAD_CONFIG
+          value: "true"
+        - name: KUBECONFIG
+          value: ~/.kube/eks-${ACCOUNT_NAME}-${CLUSTER_NAME}
+        init-script:
+          - run: |
+              aws sso login --profile ${SOURCE_PROFILE}
+              aws eks update-kubeconfig \
+                --region us-east-1 \
+                --name ${CLUSTER_NAME} \
+                --kubeconfig ${KUBECONFIG}
+    # the current pattern: flat eks.<account>-<cluster> names, the shared
+    # login-sso anchor, and update-kubeconfig output sent to /dev/null
+    nonprod-app-cluster-3:
+      desc: EKS app-cluster-3 (nonprod)
+      env:
+        - name: SOURCE_PROFILE
+          value: "nonprod"
+        - name: ACCOUNT_NAME
+          value: "nonprod"
+        - name: CLUSTER_NAME
+          value: "app-cluster-3"
+        - name: AWS_PROFILE
+          value: ${SOURCE_PROFILE}-eks-provisioning
+        - name: AWS_DEFAULT_REGION
+          value: us-east-2
+        - name: AWS_SDK_LOAD_CONFIG
+          value: "1"
+        - name: KUBECONFIG
+          value: ~/.kube/eks-${ACCOUNT_NAME}-${CLUSTER_NAME}
+      init-script:
+        - run: *commons-aws-env-init-login-sso
+        - run: |
+            aws eks update-kubeconfig \
+              --region ${AWS_DEFAULT_REGION} \
+              --name ${CLUSTER_NAME} \
+              --kubeconfig ${KUBECONFIG} >/dev/null
+  # profiles without anchors
+  docker:
+    desc: remote docker host
+    env:
+      - name: DOCKER_HOST
+        value: ssh://user@192.0.2.10
+  single-init:
+    desc: init-script as a string
+    env:
+      - name: A
+        value: a
+    init-script: echo single
+  group-only:
+    desc: a group with no env of its own
+    child:
+      env:
+        - name: B
+          value: b

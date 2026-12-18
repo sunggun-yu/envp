@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"sync"
 
+	"github.com/goccy/go-yaml"
 	"github.com/sunggun-yu/envp/internal/util"
-	"gopkg.in/yaml.v3"
 )
 
 var (
@@ -88,7 +88,12 @@ func (c *ConfigFile) Read() (*Config, error) {
 
 	// unmarshal
 	b, _ := os.ReadFile(c.name)
-	if err := yaml.Unmarshal(b, &c.config); err != nil {
+	// decode into the existing config, so profiles that were set but not saved
+	// yet are kept, as with gopkg.in/yaml.v3
+	if c.config == nil {
+		c.config = &Config{}
+	}
+	if err := yaml.Unmarshal(b, c.config); err != nil {
 		return nil, err
 	}
 	// set mutex to Config to synchronize object along with file operation

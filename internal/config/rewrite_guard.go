@@ -6,7 +6,10 @@ import (
 	"sort"
 	"strings"
 
-	"gopkg.in/yaml.v3"
+	"github.com/goccy/go-yaml/ast"
+	"github.com/goccy/go-yaml/lexer"
+	"github.com/goccy/go-yaml/parser"
+	"github.com/goccy/go-yaml/token"
 )
 
 // knownTopLevelKeys are the top-level keys that envp writes back when it saves
@@ -54,25 +57,20 @@ func (c *ConfigFile) CheckRewritable() error {
 
 // rewriteLosses lists what re-marshaling the YAML document in b would lose
 func rewriteLosses(b []byte) ([]string, error) {
-	var doc yaml.Node
-	if err := yaml.Unmarshal(b, &doc); err != nil {
+	file, err := parser.ParseBytes(b, parser.ParseComments)
+	if err != nil {
 		return nil, err
 	}
 
 	var anchors, comments bool
-	var walk func(n *yaml.Node)
-	walk = func(n *yaml.Node) {
-		if n.Anchor != "" || n.Kind == yaml.AliasNode {
+	for _, tk := range lexer.Tokenize(string(b)) {
+		switch tk.Type {
+		case token.AnchorType, token.AliasType, token.MergeKeyType:
 			anchors = true
-		}
-		if n.HeadComment != "" || n.LineComment != "" || n.FootComment != "" {
+		case token.CommentType:
 			comments = true
 		}
-		for _, child := range n.Content {
-			walk(child)
-		}
 	}
-	walk(&doc)
 
 	var reasons []string
 	if anchors {
@@ -81,22 +79,24 @@ func rewriteLosses(b []byte) ([]string, error) {
 	if comments {
 		reasons = append(reasons, "comments")
 	}
-	if keys := unknownTopLevelKeys(&doc); len(keys) > 0 {
+	if keys := unknownTopLevelKeys(file); len(keys) > 0 {
 		reasons = append(reasons, fmt.Sprintf("top-level keys %s", strings.Join(keys, ", ")))
 	}
 	return reasons, nil
 }
 
 // unknownTopLevelKeys returns the sorted top-level keys that envp does not keep
-func unknownTopLevelKeys(doc *yaml.Node) []string {
-	if len(doc.Content) == 0 || doc.Content[0].Kind != yaml.MappingNode {
-		return nil
-	}
-	root := doc.Content[0]
+func unknownTopLevelKeys(file *ast.File) []string {
 	var keys []string
-	for i := 0; i+1 < len(root.Content); i += 2 {
-		if k := root.Content[i].Value; !knownTopLevelKeys[k] {
-			keys = append(keys, k)
+	for _, doc := range file.Docs {
+		root, ok := doc.Body.(*ast.MappingNode)
+		if !ok {
+			continue
+		}
+		for _, v := range root.Values {
+			if k := v.Key.String(); !knownTopLevelKeys[k] {
+				keys = append(keys, k)
+			}
 		}
 	}
 	sort.Strings(keys)

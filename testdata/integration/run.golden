@@ -1,0 +1,407 @@
+### aws.Team-App-Dev
+exit: 0
+--- stdout
+aws sso login: profile=Team-App-Dev (AWS_PROFILE=Team-App-Dev)
+ENVP_PROFILE=aws.Team-App-Dev
+HTTPS_PROXY=<unset>
+NO_PROXY=<unset>
+KUBECONFIG=<unset>
+CLOUD_PROJECT=<unset>
+CLUSTER_NAME=<unset>
+EXTRA_ARGS=<unset>
+RANCHER_URL=<unset>
+DOCKER_HOST=<unset>
+A=<unset>
+B=<unset>
+AWS_PROFILE=Team-App-Dev
+AWS_DEFAULT_REGION=us-west-2
+AWS_SDK_LOAD_CONFIG=true
+AWS_ROLE_ARN=<unset>
+SOURCE_PROFILE=<unset>
+ACCOUNT_NAME=<unset>
+--- stderr
+
+### aws.lab
+exit: 0
+--- stdout
+aws sso login: profile=lab (AWS_PROFILE=lab)
+ENVP_PROFILE=aws.lab
+HTTPS_PROXY=<unset>
+NO_PROXY=<unset>
+KUBECONFIG=<unset>
+CLOUD_PROJECT=<unset>
+CLUSTER_NAME=<unset>
+EXTRA_ARGS=<unset>
+RANCHER_URL=<unset>
+DOCKER_HOST=<unset>
+A=<unset>
+B=<unset>
+AWS_PROFILE=lab
+AWS_DEFAULT_REGION=us-east-1
+AWS_SDK_LOAD_CONFIG=true
+AWS_ROLE_ARN=<unset>
+SOURCE_PROFILE=<unset>
+ACCOUNT_NAME=<unset>
+--- stderr
+
+### aws.lab-provisioner
+exit: 0
+--- stdout
+aws sso login: profile=lab (AWS_PROFILE=lab-provisioner)
+ENVP_PROFILE=aws.lab-provisioner
+HTTPS_PROXY=<unset>
+NO_PROXY=<unset>
+KUBECONFIG=<unset>
+CLOUD_PROJECT=<unset>
+CLUSTER_NAME=<unset>
+EXTRA_ARGS=<unset>
+RANCHER_URL=<unset>
+DOCKER_HOST=<unset>
+A=<unset>
+B=<unset>
+AWS_PROFILE=lab-provisioner
+AWS_DEFAULT_REGION=us-east-1
+AWS_SDK_LOAD_CONFIG=true
+AWS_ROLE_ARN=<unset>
+SOURCE_PROFILE=lab
+ACCOUNT_NAME=<unset>
+--- stderr
+
+### aws.nonprod
+exit: 0
+--- stdout
+ENVP_PROFILE=aws.nonprod
+HTTPS_PROXY=<unset>
+NO_PROXY=<unset>
+KUBECONFIG=<unset>
+CLOUD_PROJECT=<unset>
+CLUSTER_NAME=<unset>
+EXTRA_ARGS=<unset>
+RANCHER_URL=<unset>
+DOCKER_HOST=<unset>
+A=<unset>
+B=<unset>
+AWS_PROFILE=nonprod
+AWS_DEFAULT_REGION=us-east-1
+AWS_SDK_LOAD_CONFIG=1
+AWS_ROLE_ARN=<unset>
+SOURCE_PROFILE=<unset>
+ACCOUNT_NAME=<unset>
+--- stderr
+AWS SSO session for nonprod expired. Logging in...
+aws sso login: profile=nonprod (AWS_PROFILE=nonprod)
+
+### aws.nonprod-provisioner
+exit: 0
+--- stdout
+ENVP_PROFILE=aws.nonprod-provisioner
+HTTPS_PROXY=<unset>
+NO_PROXY=<unset>
+KUBECONFIG=<unset>
+CLOUD_PROJECT=<unset>
+CLUSTER_NAME=<unset>
+EXTRA_ARGS=<unset>
+RANCHER_URL=<unset>
+DOCKER_HOST=<unset>
+A=<unset>
+B=<unset>
+AWS_PROFILE=nonprod-eks-provisioning
+AWS_DEFAULT_REGION=us-east-1
+AWS_SDK_LOAD_CONFIG=1
+AWS_ROLE_ARN=<unset>
+SOURCE_PROFILE=nonprod
+ACCOUNT_NAME=<unset>
+--- stderr
+
+### aws.role-only
+exit: 0
+--- stdout
+ENVP_PROFILE=aws.role-only
+HTTPS_PROXY=<unset>
+NO_PROXY=<unset>
+KUBECONFIG=<unset>
+CLOUD_PROJECT=<unset>
+CLUSTER_NAME=<unset>
+EXTRA_ARGS=<unset>
+RANCHER_URL=<unset>
+DOCKER_HOST=<unset>
+A=<unset>
+B=<unset>
+AWS_PROFILE=<unset>
+AWS_DEFAULT_REGION=us-east-1
+AWS_SDK_LOAD_CONFIG=true
+AWS_ROLE_ARN=arn:aws:iam::123456789012:role/example-role
+SOURCE_PROFILE=<unset>
+ACCOUNT_NAME=<unset>
+--- stderr
+
+### cloud.dev.app-1
+exit: 0
+--- stdout
+logged in to dev-project-1
+writing kubeconfig --project dev-project-1 --cluster dev-app-1 --file $HOME/.kube/dev-app-1
+retrieving k8s-api-proxy ...
+proxy subnetwork: subnet-dev-project-1-dev-app-1
+proxy ip: 10.0.0.13
+http://proxy.example.com:3128
+ENVP_PROFILE=cloud.dev.app-1
+HTTPS_PROXY=http://proxy.example.com:3128
+NO_PROXY=localhost,127.0.0.1,.svc,.example.internal
+KUBECONFIG=$HOME/.kube/dev-app-1
+CLOUD_PROJECT=dev-project-1
+CLUSTER_NAME=dev-app-1
+EXTRA_ARGS=<unset>
+RANCHER_URL=<unset>
+DOCKER_HOST=<unset>
+A=<unset>
+B=<unset>
+AWS_PROFILE=<unset>
+AWS_DEFAULT_REGION=<unset>
+AWS_SDK_LOAD_CONFIG=<unset>
+AWS_ROLE_ARN=<unset>
+SOURCE_PROFILE=<unset>
+ACCOUNT_NAME=<unset>
+proxy file: 10.0.0.13
+--- stderr
+
+### cloud.dev.app-2
+exit: 0
+--- stdout
+logged in to dev-project-2
+writing kubeconfig --project dev-project-2 --cluster dev-app-2 --file $HOME/.kube/dev-app-2
+ENVP_PROFILE=cloud.dev.app-2
+HTTPS_PROXY=http://proxy.example.com:3128
+NO_PROXY=<unset>
+KUBECONFIG=$HOME/.kube/dev-app-2
+CLOUD_PROJECT=dev-project-2
+CLUSTER_NAME=dev-app-2
+EXTRA_ARGS=--region=us-central1 --zone=a=b
+RANCHER_URL=<unset>
+DOCKER_HOST=<unset>
+A=<unset>
+B=<unset>
+AWS_PROFILE=<unset>
+AWS_DEFAULT_REGION=<unset>
+AWS_SDK_LOAD_CONFIG=<unset>
+AWS_ROLE_ARN=<unset>
+SOURCE_PROFILE=<unset>
+ACCOUNT_NAME=<unset>
+--- stderr
+
+### cloud.prod.app-1
+exit: 0
+--- stdout
+logged in to prod-project-1
+writing kubeconfig --project prod-project-1 --cluster prod-app-1 --file $HOME/.kube/prod-app-1
+retrieving k8s-api-proxy ...
+proxy subnetwork: subnet-prod-project-1-prod-app-1
+proxy ip: 10.0.0.14
+http://proxy.example.com:3128
+prod: be careful
+ENVP_PROFILE=cloud.prod.app-1
+HTTPS_PROXY=http://proxy.example.com:3128
+NO_PROXY=localhost,127.0.0.1,.svc,.example.internal
+KUBECONFIG=$HOME/.kube/prod-app-1
+CLOUD_PROJECT=prod-project-1
+CLUSTER_NAME=prod-app-1
+EXTRA_ARGS=<unset>
+RANCHER_URL=<unset>
+DOCKER_HOST=<unset>
+A=<unset>
+B=<unset>
+AWS_PROFILE=<unset>
+AWS_DEFAULT_REGION=<unset>
+AWS_SDK_LOAD_CONFIG=<unset>
+AWS_ROLE_ARN=<unset>
+SOURCE_PROFILE=<unset>
+ACCOUNT_NAME=<unset>
+proxy file: 10.0.0.14
+--- stderr
+
+### docker
+exit: 0
+--- stdout
+ENVP_PROFILE=docker
+HTTPS_PROXY=<unset>
+NO_PROXY=<unset>
+KUBECONFIG=<unset>
+CLOUD_PROJECT=<unset>
+CLUSTER_NAME=<unset>
+EXTRA_ARGS=<unset>
+RANCHER_URL=<unset>
+DOCKER_HOST=ssh://user@192.0.2.10
+A=<unset>
+B=<unset>
+AWS_PROFILE=<unset>
+AWS_DEFAULT_REGION=<unset>
+AWS_SDK_LOAD_CONFIG=<unset>
+AWS_ROLE_ARN=<unset>
+SOURCE_PROFILE=<unset>
+ACCOUNT_NAME=<unset>
+--- stderr
+
+### eks.nonprod-app-cluster-3
+exit: 0
+--- stdout
+ENVP_PROFILE=eks.nonprod-app-cluster-3
+HTTPS_PROXY=<unset>
+NO_PROXY=<unset>
+KUBECONFIG=$HOME/.kube/eks-nonprod-app-cluster-3
+CLOUD_PROJECT=<unset>
+CLUSTER_NAME=app-cluster-3
+EXTRA_ARGS=<unset>
+RANCHER_URL=<unset>
+DOCKER_HOST=<unset>
+A=<unset>
+B=<unset>
+AWS_PROFILE=nonprod-eks-provisioning
+AWS_DEFAULT_REGION=us-east-2
+AWS_SDK_LOAD_CONFIG=1
+AWS_ROLE_ARN=<unset>
+SOURCE_PROFILE=nonprod
+ACCOUNT_NAME=nonprod
+kubeconfig file: cluster=app-cluster-3 region=us-east-2 profile=nonprod-eks-provisioning
+--- stderr
+
+### eks.nonprod.app-cluster-1
+exit: 0
+--- stdout
+aws sso login: profile=nonprod (AWS_PROFILE=team-nonprod-eks-admin)
+aws eks update-kubeconfig: wrote $HOME/.kube/eks-team-nonprod-app-cluster-1
+ENVP_PROFILE=eks.nonprod.app-cluster-1
+HTTPS_PROXY=<unset>
+NO_PROXY=<unset>
+KUBECONFIG=$HOME/.kube/eks-team-nonprod-app-cluster-1
+CLOUD_PROJECT=<unset>
+CLUSTER_NAME=app-cluster-1
+EXTRA_ARGS=<unset>
+RANCHER_URL=<unset>
+DOCKER_HOST=<unset>
+A=<unset>
+B=<unset>
+AWS_PROFILE=team-nonprod-eks-admin
+AWS_DEFAULT_REGION=us-east-1
+AWS_SDK_LOAD_CONFIG=true
+AWS_ROLE_ARN=<unset>
+SOURCE_PROFILE=nonprod
+ACCOUNT_NAME=team-nonprod
+kubeconfig file: cluster=app-cluster-1 region=us-east-1 profile=team-nonprod-eks-admin
+--- stderr
+
+### eks.nonprod.app-cluster-2
+exit: 0
+--- stdout
+aws sso login: profile=nonprod (AWS_PROFILE=team-nonprod-eks-admin)
+aws eks update-kubeconfig: wrote $HOME/.kube/eks-team-nonprod-app-cluster-2
+ENVP_PROFILE=eks.nonprod.app-cluster-2
+HTTPS_PROXY=<unset>
+NO_PROXY=<unset>
+KUBECONFIG=$HOME/.kube/eks-team-nonprod-app-cluster-2
+CLOUD_PROJECT=<unset>
+CLUSTER_NAME=app-cluster-2
+EXTRA_ARGS=<unset>
+RANCHER_URL=<unset>
+DOCKER_HOST=<unset>
+A=<unset>
+B=<unset>
+AWS_PROFILE=team-nonprod-eks-admin
+AWS_DEFAULT_REGION=us-east-1
+AWS_SDK_LOAD_CONFIG=true
+AWS_ROLE_ARN=<unset>
+SOURCE_PROFILE=nonprod
+ACCOUNT_NAME=team-nonprod
+kubeconfig file: cluster=app-cluster-2 region=us-east-1 profile=team-nonprod-eks-admin
+--- stderr
+
+### group-only.child
+exit: 0
+--- stdout
+ENVP_PROFILE=group-only.child
+HTTPS_PROXY=<unset>
+NO_PROXY=<unset>
+KUBECONFIG=<unset>
+CLOUD_PROJECT=<unset>
+CLUSTER_NAME=<unset>
+EXTRA_ARGS=<unset>
+RANCHER_URL=<unset>
+DOCKER_HOST=<unset>
+A=<unset>
+B=b
+AWS_PROFILE=<unset>
+AWS_DEFAULT_REGION=<unset>
+AWS_SDK_LOAD_CONFIG=<unset>
+AWS_ROLE_ARN=<unset>
+SOURCE_PROFILE=<unset>
+ACCOUNT_NAME=<unset>
+--- stderr
+
+### onprem.nonprod.cluster-a
+exit: 0
+--- stdout
+login to rancher at https://rancher.example.internal
+kubeconfig for cluster-a
+ENVP_PROFILE=onprem.nonprod.cluster-a
+HTTPS_PROXY=<unset>
+NO_PROXY=<unset>
+KUBECONFIG=$HOME/.kube/cluster-a
+CLOUD_PROJECT=<unset>
+CLUSTER_NAME=cluster-a
+EXTRA_ARGS=<unset>
+RANCHER_URL=https://rancher.example.internal
+DOCKER_HOST=<unset>
+A=<unset>
+B=<unset>
+AWS_PROFILE=<unset>
+AWS_DEFAULT_REGION=<unset>
+AWS_SDK_LOAD_CONFIG=<unset>
+AWS_ROLE_ARN=<unset>
+SOURCE_PROFILE=<unset>
+ACCOUNT_NAME=<unset>
+--- stderr
+
+### onprem.nonprod.sandbox
+exit: 0
+--- stdout
+sandbox login
+ENVP_PROFILE=onprem.nonprod.sandbox
+HTTPS_PROXY=<unset>
+NO_PROXY=<unset>
+KUBECONFIG=<unset>
+CLOUD_PROJECT=<unset>
+CLUSTER_NAME=<unset>
+EXTRA_ARGS=<unset>
+RANCHER_URL=https://sandbox.example.internal
+DOCKER_HOST=<unset>
+A=<unset>
+B=<unset>
+AWS_PROFILE=<unset>
+AWS_DEFAULT_REGION=<unset>
+AWS_SDK_LOAD_CONFIG=<unset>
+AWS_ROLE_ARN=<unset>
+SOURCE_PROFILE=<unset>
+ACCOUNT_NAME=<unset>
+--- stderr
+
+### single-init
+exit: 0
+--- stdout
+single
+ENVP_PROFILE=single-init
+HTTPS_PROXY=<unset>
+NO_PROXY=<unset>
+KUBECONFIG=<unset>
+CLOUD_PROJECT=<unset>
+CLUSTER_NAME=<unset>
+EXTRA_ARGS=<unset>
+RANCHER_URL=<unset>
+DOCKER_HOST=<unset>
+A=a
+B=<unset>
+AWS_PROFILE=<unset>
+AWS_DEFAULT_REGION=<unset>
+AWS_SDK_LOAD_CONFIG=<unset>
+AWS_ROLE_ARN=<unset>
+SOURCE_PROFILE=<unset>
+ACCOUNT_NAME=<unset>
+--- stderr
+

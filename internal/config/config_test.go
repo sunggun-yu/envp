@@ -5,8 +5,8 @@ import (
 	"os"
 	"testing"
 
+	"github.com/goccy/go-yaml"
 	"github.com/sunggun-yu/envp/internal/config"
-	"gopkg.in/yaml.v3"
 )
 
 var (

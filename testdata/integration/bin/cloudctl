@@ -1,0 +1,17 @@
+#!/bin/sh
+# fake cloud CLI for the integration test. it prints JSON-ish answers built
+# from its arguments, so the test can check what a shared init-script passed.
+case "$1 $2" in
+  "clusters describe")
+    # cloudctl clusters describe <cluster> --project <project>
+    printf '{"subnetwork": "subnet-%s-%s"}\n' "$5" "$3"
+    ;;
+  "rules list")
+    # cloudctl rules list --project <project> --filter <filter>
+    printf '[{"IPAddress": "10.0.0.%s", "filter": "%s"}]\n' "${#4}" "$6"
+    ;;
+  *)
+    echo "cloudctl: unknown command: $*" >&2
+    exit 2
+    ;;
+esac
