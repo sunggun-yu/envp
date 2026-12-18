@@ -31,7 +31,14 @@ gh attestation verify envp_<version>_darwin_arm64.tar.gz -R sunggun-yu/envp
 
 ### Config file
 
-Location of config file is `~/.config/envp/config.yaml`. 
+Location of config file is `~/.config/envp/config.yaml`, or `$XDG_CONFIG_HOME/envp/config.yaml` when `XDG_CONFIG_HOME` is set.
+
+To use another file, pass `--config <path>` (`-c`) or set `ENVP_CONFIG`. The flag wins over the variable. `envp config path` prints the file envp uses, and commands run by envp get `ENVP_CONFIG` set to it, so a nested `envp` reads the same file.
+
+```bash
+envp --config ./team.yaml list
+ENVP_CONFIG=./team.yaml envp dev -- kubectl get pods
+```
 
 > please create folder and config file if it is not created.
 >

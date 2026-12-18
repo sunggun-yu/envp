@@ -53,6 +53,11 @@ func NewConfigFile(name string) (*ConfigFile, error) {
 	return cf, nil
 }
 
+// Name returns the absolute path of the config file
+func (c *ConfigFile) Name() string {
+	return c.name
+}
+
 // initConfigFile initiate the config file
 // create config file directory if not exist
 // create config file with minimal content if not exist

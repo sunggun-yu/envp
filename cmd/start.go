@@ -55,6 +55,7 @@ func startCommand(sh *shell.ShellCommand) *cobra.Command {
 
 			// the shell prints its own errors. return the error so envp exits with
 			// the shell's exit code
+			sh.ExtraEnv = configEnv()
 			return sh.StartShell(profile, flags.skipInitScript)
 		},
 	}

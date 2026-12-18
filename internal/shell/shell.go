@@ -23,6 +23,9 @@ type ShellCommand struct {
 	Stdin  io.Reader
 	Stdout io.Writer
 	Stderr io.Writer
+	// ExtraEnv is added to the environment of every command, before the
+	// profile's env, so a profile can still override it
+	ExtraEnv []string
 }
 
 // NewShellCommand create ShellCommand with os stdin, stdout, and stderr as default
@@ -131,7 +134,7 @@ func (s *ShellCommand) createCommand(envs *config.Envs, cmd string, arg ...strin
 	c.Stderr = s.Stderr
 
 	// init command Env with os.Environ()
-	c.Env = os.Environ()
+	c.Env = append(os.Environ(), s.ExtraEnv...)
 	// append config Envs to command
 	c.Env = append(c.Env, envs.Strings()...)
 

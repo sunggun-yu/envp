@@ -15,7 +15,8 @@ import (
 
 var (
 	configFile     *config.ConfigFile                     // ConfigFile instance that is shared across the sub-commands
-	configFileName = "$HOME/.config/envp/config.yaml"     // config file path
+	configFileName string                                 // fallback config path; empty means the XDG and ~/.config lookup
+	configFlag     string                                 // value of the global --config flag
 	rootCmd        = rootCommand(shell.NewShellCommand()) // root command with default setup of shell command
 )
 
@@ -26,7 +27,9 @@ func init() {
 
 // initConfig initialize the config file
 func initConfig() {
-	if cfg, err := config.NewConfigFile(configFileName); err != nil {
+	lookup := config.DefaultPathLookup(configFlag)
+	lookup.Default = configFileName
+	if cfg, err := config.NewConfigFile(config.ResolvePath(lookup)); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	} else {
@@ -152,6 +155,7 @@ func rootCommand(sh *shell.ShellCommand) *cobra.Command {
 			}
 
 			// Execute command
+			sh.ExtraEnv = configEnv()
 			if err := sh.Execute(command, profile, flags.skipInitScript); err != nil {
 				return err
 			}
@@ -160,6 +164,7 @@ func rootCommand(sh *shell.ShellCommand) *cobra.Command {
 	}
 
 	cmd.Flags().BoolVarP(&flags.skipInitScript, "skip-init", "s", false, `Skip running initialization scripts from the profile's "init-script"`)
+	cmd.PersistentFlags().StringVarP(&configFlag, "config", "c", "", "config file to use (default $ENVP_CONFIG, then $XDG_CONFIG_HOME/envp/config.yaml, then ~/.config/envp/config.yaml)")
 
 	return cmd
 }

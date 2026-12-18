@@ -24,7 +24,7 @@ var _ = Describe("envp binary", Ordered, func() {
 	// run executes the envp binary with HOME pointing at a temporary config
 	run := func(args ...string) *gexec.Session {
 		c := exec.Command(binPath, args...)
-		c.Env = append(os.Environ(), "HOME="+home, "NO_COLOR=1")
+		c.Env = append(os.Environ(), "ENVP_CONFIG=", "XDG_CONFIG_HOME=", "HOME="+home, "NO_COLOR=1")
 		session, err := gexec.Start(c, GinkgoWriter, GinkgoWriter)
 		Expect(err).NotTo(HaveOccurred())
 		Eventually(session).Should(gexec.Exit())
@@ -68,7 +68,7 @@ var _ = Describe("envp binary", Ordered, func() {
 	// evalIn runs a shell script that has $ENVP set to the envp binary
 	evalIn := func(script string) string {
 		c := exec.Command("/bin/sh", "-c", script)
-		c.Env = append(os.Environ(), "HOME="+home, "NO_COLOR=1", "ENVP="+binPath, "SOME_VAR=expanded")
+		c.Env = append(os.Environ(), "ENVP_CONFIG=", "XDG_CONFIG_HOME=", "HOME="+home, "NO_COLOR=1", "ENVP="+binPath, "SOME_VAR=expanded")
 		session, err := gexec.Start(c, GinkgoWriter, GinkgoWriter)
 		Expect(err).NotTo(HaveOccurred())
 		Eventually(session).Should(gexec.Exit(0))
@@ -170,7 +170,7 @@ var _ = Describe("envp binary", Ordered, func() {
 
 	It("exits with the shell's exit code from start", func() {
 		c := exec.Command(binPath, "start", "docker")
-		c.Env = append(os.Environ(), "HOME="+home, "NO_COLOR=1", "SHELL=/bin/sh")
+		c.Env = append(os.Environ(), "ENVP_CONFIG=", "XDG_CONFIG_HOME=", "HOME="+home, "NO_COLOR=1", "SHELL=/bin/sh")
 		c.Stdin = strings.NewReader("exit 5\n")
 		session, err := gexec.Start(c, GinkgoWriter, GinkgoWriter)
 		Expect(err).NotTo(HaveOccurred())
@@ -228,7 +228,7 @@ var _ = Describe("envp binary", Ordered, func() {
 	DescribeTable("warns on stderr that the default profile is deprecated",
 		func(args []string, stdin string, warning string) {
 			c := exec.Command(binPath, args...)
-			c.Env = append(os.Environ(), "HOME="+home, "NO_COLOR=1", "SHELL=/bin/sh")
+			c.Env = append(os.Environ(), "ENVP_CONFIG=", "XDG_CONFIG_HOME=", "HOME="+home, "NO_COLOR=1", "SHELL=/bin/sh")
 			c.Stdin = strings.NewReader(stdin)
 			session, err := gexec.Start(c, GinkgoWriter, GinkgoWriter)
 			Expect(err).NotTo(HaveOccurred())
