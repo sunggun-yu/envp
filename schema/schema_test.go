@@ -161,6 +161,8 @@ profiles:
 		{name: "dot in a profile name", config: "profiles:\n  a.b:\n    desc: x\n", valid: false, loads: true},
 		{name: "env entry without name", config: "profiles:\n  a:\n    env:\n      - value: x\n", valid: false, loads: true},
 		{name: "misspelled env key", config: "profiles:\n  a:\n    env:\n      - name: A\n        valu: x\n", valid: false, loads: true},
+		{name: "unquoted TRUE and 123 as env names", config: "profiles:\n  a:\n    env:\n      - name: TRUE\n        value: x\n      - name: 123\n        value: y\n", valid: true, loads: true},
+		{name: "null env name", config: "profiles:\n  a:\n    env:\n      - name: null\n        value: x\n", valid: false, loads: true},
 		{name: "= in an env name", config: "profiles:\n  a:\n    env:\n      - name: A=B\n        value: x\n", valid: false, loads: true},
 		{name: "init-script step without run", config: "profiles:\n  a:\n    init-script:\n      - echo hi\n", valid: false, loads: true},
 		{name: "misspelled init-script key", config: "profiles:\n  a:\n    init-script:\n      - rn: echo hi\n", valid: false, loads: true},

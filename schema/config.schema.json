@@ -77,8 +77,8 @@
       "type": "object",
       "properties": {
         "name": {
-          "description": "Variable name.",
-          "type": "string",
+          "description": "Variable name. Unquoted names such as TRUE or 123 are kept as written.",
+          "type": ["string", "number", "boolean"],
           "pattern": "^[^=]+$"
         },
         "value": {
