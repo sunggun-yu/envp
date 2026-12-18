@@ -19,6 +19,14 @@ brew:
 brew install sunggun-yu/tap/envp
 ```
 
+### Verify a release
+
+Each release archive on the [releases page](https://github.com/sunggun-yu/envp/releases) comes with an SPDX SBOM (`*.sbom.json`) and a signed build provenance attestation. Check that an archive was built from this repository by its release workflow with the [GitHub CLI](https://cli.github.com/):
+
+```bash
+gh attestation verify envp_<version>_darwin_arm64.tar.gz -R sunggun-yu/envp
+```
+
 ## Quick Start
 
 ### Config file
