@@ -1,7 +1,10 @@
 package config
 
 import (
+	"errors"
+	"fmt"
 	"sort"
+	"strings"
 
 	"github.com/goccy/go-yaml"
 )
@@ -37,15 +40,16 @@ func (p *Profile) UnmarshalYAML(unmarshal func(interface{}) error) error {
 	}
 
 	children := Profiles{}
-	for key, value := range all {
+	for _, key := range sortedKeys(all) {
 		if key == keyDesc || key == keyEnv || key == keyInitScript {
 			continue
 		}
-		child, err := decodeChildProfile(value)
-		if err != nil {
+		if _, ok := all[key].(map[string]interface{}); !ok && all[key] != nil {
+			return fmt.Errorf("%q is not a profile field (desc, env, init-script), and a child profile must be a mapping", key)
+		}
+		if err := children.decodeEntry(key, all[key]); err != nil {
 			return err
 		}
-		children[key] = child
 	}
 
 	p.Desc = fields.Desc
@@ -53,6 +57,65 @@ func (p *Profile) UnmarshalYAML(unmarshal func(interface{}) error) error {
 	p.InitScript = fields.InitScript
 	p.Profiles = children
 	return nil
+}
+
+// UnmarshalYAML decodes the top-level profiles map, so an error in a profile
+// names its full path, such as eks.a.b, instead of only the innermost key
+func (p *Profiles) UnmarshalYAML(unmarshal func(interface{}) error) error {
+	var all map[string]interface{}
+	if err := unmarshal(&all); err != nil {
+		return err
+	}
+	if *p == nil {
+		*p = Profiles{}
+	}
+	for _, key := range sortedKeys(all) {
+		if err := p.decodeEntry(key, all[key]); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// decodeEntry decodes one profile and stores it under key
+func (p Profiles) decodeEntry(key string, value interface{}) error {
+	child, err := decodeChildProfile(value)
+	if err != nil {
+		return &childProfileError{key: key, err: err}
+	}
+	p[key] = child
+	return nil
+}
+
+// sortedKeys returns the keys of m in order, so the first error is stable
+func sortedKeys(m map[string]interface{}) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+// childProfileError is an error inside a child profile. the child is decoded
+// from re-marshaled YAML, so line numbers in its error point into that copy,
+// not the config file: only the message is kept, with the profile path
+type childProfileError struct {
+	key string
+	err error
+}
+
+func (e *childProfileError) Error() string {
+	var child *childProfileError
+	if errors.As(e.err, &child) {
+		return e.key + "." + child.Error()
+	}
+	var yerr yaml.Error
+	if errors.As(e.err, &yerr) {
+		return fmt.Sprintf("%s: %s", e.key, yerr.GetMessage())
+	}
+	msg, _, _ := strings.Cut(e.err.Error(), "\n")
+	return fmt.Sprintf("%s: %s", e.key, msg)
 }
 
 // decodeChildProfile decodes an already resolved value into a Profile

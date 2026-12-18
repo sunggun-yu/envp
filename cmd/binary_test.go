@@ -87,6 +87,21 @@ var _ = Describe("envp binary", Ordered, func() {
 		Entry("expands variables", `eval "$("$ENVP" show values --export)"; printf '%s' "$REF"`, "expanded/x"),
 	)
 
+	It("reports a broken config without printing its values", func() {
+		broken := GinkgoT().TempDir()
+		dir := filepath.Join(broken, ".config", "envp")
+		Expect(os.MkdirAll(dir, 0o755)).To(Succeed())
+		Expect(os.WriteFile(filepath.Join(dir, "config.yaml"), []byte("profiles:\n  a:\n    env:\n      - name: TOKEN\n        value: FAKE-SECRET-MARKER\n      - name: Y\n       value: broken\n"), 0o600)).To(Succeed())
+		c := exec.Command(binPath, "list")
+		c.Env = append(os.Environ(), "ENVP_CONFIG=", "XDG_CONFIG_HOME=", "HOME="+broken, "NO_COLOR=1")
+		session, err := gexec.Start(c, GinkgoWriter, GinkgoWriter)
+		Expect(err).NotTo(HaveOccurred())
+		Eventually(session).Should(gexec.Exit(1))
+		Expect(string(session.Err.Contents())).To(MatchRegexp(`^Error: .*config\.yaml:7:8: .+\n$`))
+		Expect(string(session.Err.Contents())).NotTo(ContainSubstring("FAKE-SECRET-MARKER"))
+		Expect(session.Out.Contents()).To(BeEmpty())
+	})
+
 	It("prints the version on stdout", func() {
 		session := run("version")
 		Expect(session.ExitCode()).To(Equal(0))

@@ -1,9 +1,11 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 
 	"github.com/goccy/go-yaml"
@@ -98,9 +100,25 @@ func (c *ConfigFile) Read() (*Config, error) {
 		c.config.SetMutex(&c.mu)
 	}
 	if err := yaml.Unmarshal(b, c.config); err != nil {
-		return nil, err
+		return nil, c.parseError(err)
 	}
 	return c.config, nil
+}
+
+// parseError turns a YAML error into "<file>:<line>:<col>: <message>". go-yaml
+// errors print the source lines around the error, which can hold tokens and
+// other secrets, so the source is never included
+func (c *ConfigFile) parseError(err error) error {
+	var yerr yaml.Error
+	if errors.As(err, &yerr) {
+		if t := yerr.GetToken(); t != nil && t.Position != nil {
+			return fmt.Errorf("%s:%d:%d: %s", c.name, t.Position.Line, t.Position.Column, yerr.GetMessage())
+		}
+		return fmt.Errorf("%s: %s", c.name, yerr.GetMessage())
+	}
+	// any other error: keep only the first line, in case it quotes source
+	msg, _, _ := strings.Cut(err.Error(), "\n")
+	return fmt.Errorf("%s: %s", c.name, msg)
 }
 
 // Save saves config as a file
