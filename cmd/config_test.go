@@ -11,6 +11,26 @@ import (
 	"github.com/onsi/gomega/gexec"
 )
 
+// in-process spec, so coverage counts the command itself
+var _ = Describe("config path", func() {
+	It("prints the resolved config file on stdout", func() {
+		path := filepath.Join(GinkgoT().TempDir(), "config.yaml")
+		var stdout, stderr strings.Builder
+		rootCmd.SetOut(&stdout)
+		rootCmd.SetErr(&stderr)
+		rootCmd.SetArgs([]string{"config", "path", "--config", path})
+		DeferCleanup(func() {
+			rootCmd.SetOut(nil)
+			rootCmd.SetErr(nil)
+			rootCmd.SetArgs(nil)
+			configFlag = ""
+		})
+		Expect(rootCmd.Execute()).To(Succeed())
+		Expect(stdout.String()).To(Equal(path + "\n"))
+		Expect(stderr.String()).To(BeEmpty())
+	})
+})
+
 // These specs run the real binary with a HOME that has no config, so every
 // profile they find must come from the file named by --config or ENVP_CONFIG
 var _ = Describe("selecting the config file", Ordered, func() {

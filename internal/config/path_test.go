@@ -1,6 +1,10 @@
 package config
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
 
 func TestResolvePath(t *testing.T) {
 	const home = "/home/meow"
@@ -63,5 +67,45 @@ func TestResolvePathRelative(t *testing.T) {
 	got := ResolvePath(PathLookup{Flag: "envp.yaml", Getenv: func(string) string { return "" }})
 	if got[0] != '/' {
 		t.Errorf("ResolvePath() = %q, want an absolute path", got)
+	}
+}
+
+func TestDefaultPathLookup(t *testing.T) {
+	dir := t.TempDir()
+	existing := filepath.Join(dir, "config.yaml")
+	if err := os.WriteFile(existing, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv(EnvConfigKey, existing)
+
+	l := DefaultPathLookup("")
+	if l.Home == "" {
+		t.Error("Home is empty")
+	}
+	if got := l.Getenv(EnvConfigKey); got != existing {
+		t.Errorf("Getenv(%s) = %q, want %q", EnvConfigKey, got, existing)
+	}
+	if !l.Exists(existing) {
+		t.Errorf("Exists(%q) = false, want true", existing)
+	}
+	if l.Exists(filepath.Join(dir, "missing.yaml")) {
+		t.Error("Exists(missing) = true, want false")
+	}
+	if got := ResolvePath(l); got != existing {
+		t.Errorf("ResolvePath() = %q, want %q", got, existing)
+	}
+	if got := ResolvePath(DefaultPathLookup("/tmp/flag.yaml")); got != "/tmp/flag.yaml" {
+		t.Errorf("ResolvePath() with flag = %q, want /tmp/flag.yaml", got)
+	}
+}
+
+func TestConfigFileName(t *testing.T) {
+	name := filepath.Join(t.TempDir(), "config.yaml")
+	cf, err := NewConfigFile(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cf.Name() != name {
+		t.Errorf("Name() = %q, want %q", cf.Name(), name)
 	}
 }
