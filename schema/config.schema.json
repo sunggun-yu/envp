@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/sunggun-yu/envp/main/schema/config.schema.json",
+  "title": "envp config",
+  "description": "Config file for envp (~/.config/envp/config.yaml). https://github.com/sunggun-yu/envp",
+  "type": "object",
+  "properties": {
+    "default": {
+      "description": "Deprecated: the default profile is removed in envp 2.0. Name the profile in each command instead.",
+      "type": ["string", "null"],
+      "deprecated": true
+    },
+    "profiles": {
+      "$ref": "#/$defs/profiles"
+    }
+  },
+  "additionalProperties": true,
+  "$comment": "Top-level keys other than default and profiles are allowed, so they can hold YAML anchors.",
+  "$defs": {
+    "profiles": {
+      "description": "Profiles by name. Run one with: envp <name> -- <command>",
+      "type": ["object", "null"],
+      "propertyNames": {
+        "$ref": "#/$defs/profileName"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/profile"
+      }
+    },
+    "profileName": {
+      "description": "A profile name can't contain spaces or dots. A dot separates a group from a child profile, as in eks.dev.",
+      "type": "string",
+      "pattern": "^[^\\s.]+$"
+    },
+    "profile": {
+      "description": "A profile. Keys other than desc, env and init-script are child profiles, named <parent>.<child>.",
+      "type": ["object", "null"],
+      "properties": {
+        "desc": {
+          "description": "Description shown by envp list.",
+          "$ref": "#/$defs/scalar"
+        },
+        "env": {
+          "description": "Environment variables set for the command.",
+          "type": ["array", "null"],
+          "items": {
+            "$ref": "#/$defs/env"
+          }
+        },
+        "init-script": {
+          "description": "Shell scripts run with the profile's env before the command, in order. Skip them with --skip-init.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/initScriptStep"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "propertyNames": {
+        "$ref": "#/$defs/profileName"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/profile"
+      }
+    },
+    "env": {
+      "description": "One environment variable. The value can use $VAR, ${VAR}, ~ and $(command).",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "Variable name. Unquoted names such as TRUE or 123 are kept as written.",
+          "type": ["string", "number", "boolean"],
+          "pattern": "^[^=]+$"
+        },
+        "value": {
+          "description": "Variable value.",
+          "$ref": "#/$defs/scalar"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "initScriptStep": {
+      "description": "One init-script step.",
+      "type": "object",
+      "properties": {
+        "run": {
+          "description": "Shell script to run with /bin/sh.",
+          "$ref": "#/$defs/scalar"
+        }
+      },
+      "required": ["run"],
+      "additionalProperties": false
+    },
+    "scalar": {
+      "description": "A YAML scalar. Numbers and booleans are read as text.",
+      "type": ["string", "number", "boolean", "null"]
+    }
+  }
+}
