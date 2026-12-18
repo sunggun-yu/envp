@@ -66,6 +66,8 @@ func deleteCommand() *cobra.Command {
 				prompt := prompt.NewPromptConfirm(fmt.Sprintf("Delete profile %s", color.RedString(profile.Name)))
 				// set cmd's  in or stdin into prompt
 				prompt.SetIn(cmd.InOrStdin())
+				// ask on stderr so stdout stays clean
+				prompt.SetOut(cmd.ErrOrStderr())
 				if !prompt.Prompt() {
 					fmt.Fprintln(cmd.OutOrStdout(), "Cancelled")
 					return nil

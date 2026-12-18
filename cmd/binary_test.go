@@ -211,6 +211,12 @@ var _ = Describe("envp binary", Ordered, func() {
 		Expect(session.Err.Contents()).To(BeEmpty())
 	})
 
+	It("prints the help and exits 0 without arguments", func() {
+		session := run()
+		Expect(session.ExitCode()).To(Equal(0))
+		Expect(session.Out).To(gbytes.Say(`Usage:`))
+	})
+
 	It("prints errors on stderr, not stdout", func() {
 		session := run("show", "profile-that-does-not-exist")
 		Expect(session.ExitCode()).NotTo(Equal(0))

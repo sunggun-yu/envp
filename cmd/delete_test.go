@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"os"
+	"path/filepath"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -33,9 +34,9 @@ var _ = Describe("Edit Command", func() {
 		cmd.SetIn(&stdin)     // set stderr
 
 		// prepare test config file before each test
-		testConfigFile = fmt.Sprintf("/tmp/delete-%v.yaml", GinkgoRandomSeed()) // set random config file
-		configFileName = testConfigFile                                         // set random config file as configFileName. so initConfig will initiate config
-		copy = true                                                             // copy valid test config file as default
+		testConfigFile = filepath.Join(GinkgoT().TempDir(), "config.yaml") // removed after each spec
+		configFileName = testConfigFile                                    // set random config file as configFileName. so initConfig will initiate config
+		copy = true                                                        // copy valid test config file as default
 
 		// delete test config file
 		DeferCleanup(func() {

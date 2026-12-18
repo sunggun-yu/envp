@@ -1,61 +1,50 @@
 package prompt
 
 import (
-	"fmt"
-	"io"
+	"bytes"
 	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func TestPromptConfirm(t *testing.T) {
-	// var stdout bytes.Buffer
-
-	var testCase = func(input string) bool {
-
-		// PromptUI need
-		s := fmt.Sprintf("%s\n", input)
-		stringReader := strings.NewReader(s)
-		stringReadCloser := io.NopCloser(stringReader)
-
-		prom := NewPromptConfirm("label")
-		prom.SetIn(stringReadCloser)
-		// prom.SetOut(bufio.NewWriter(&stdout))
-		return prom.Prompt()
+	tests := []struct {
+		input string
+		want  bool
+	}{
+		{input: "y\n", want: true},
+		{input: "Y\n", want: true},
+		{input: "yes\n", want: true},
+		{input: "Yes\n", want: true},
+		{input: "yeah\n", want: true},
+		{input: "  y  \n", want: true},
+		{input: "y", want: true}, // no newline at the end of input
+		{input: "n\n", want: false},
+		{input: "no\n", want: false},
+		{input: "some message\n", want: false},
+		{input: "\n", want: false},
+		{input: "", want: false}, // stdin closed
+		{input: "yy\n", want: false},
+		{input: "n\ny\n", want: false}, // only the first line counts
 	}
+	for _, tt := range tests {
+		t.Run(strings.ReplaceAll(tt.input, "\n", `\n`), func(t *testing.T) {
+			var out bytes.Buffer
+			p := NewPromptConfirm("Delete profile a")
+			p.SetIn(strings.NewReader(tt.input))
+			p.SetOut(&out)
 
-	t.Run("default should false", func(t *testing.T) {
-		if testCase("some message") {
-			t.Error("default should false")
-		}
-	})
+			assert.Equal(t, tt.want, p.Prompt())
+			assert.Equal(t, "Delete profile a [y/N]: ", out.String())
+		})
+	}
+}
 
-	t.Run("y should true", func(t *testing.T) {
-		if !testCase("y") {
-			t.Error("should true")
-		}
-	})
-
-	t.Run("Y should true", func(t *testing.T) {
-		if !testCase("Y") {
-			t.Error("should true")
-		}
-	})
-
-	t.Run("Yes should true", func(t *testing.T) {
-		if !testCase("Yes") {
-			t.Error("should true")
-		}
-	})
-
-	t.Run("n should false", func(t *testing.T) {
-		if testCase("n") {
-			t.Error("should false")
-		}
-	})
-
-	t.Run("empty string should false", func(t *testing.T) {
-		if testCase("") {
-			t.Error("should false")
-		}
-	})
+func TestPromptConfirmNilDefaults(t *testing.T) {
+	p := NewPromptConfirm("label")
+	p.SetIn(nil)
+	p.SetOut(nil)
+	assert.NotNil(t, p.in)
+	assert.NotNil(t, p.out)
 }
