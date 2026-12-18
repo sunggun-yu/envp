@@ -21,7 +21,7 @@ func NewDefaultProfileNotSetError() *DefaultProfileNotSetError {
 
 // Error is to make ProfileNotExistingError errors
 func (e *DefaultProfileNotSetError) Error() string {
-	return "default profile is not set"
+	return "no profile given and no default set. name one: envp <profile> -- <command>"
 }
 
 // SetMutex set the pointer of RWMutex
