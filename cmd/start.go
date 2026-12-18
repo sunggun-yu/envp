@@ -47,7 +47,7 @@ func startCommand(sh *shell.ShellCommand) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			profile, err := currentProfile(cfg, args)
+			profile, err := currentProfile(cmd, cfg, args)
 			if err != nil {
 				checkErrorAndPrintCommandExample(cmd, err)
 				return err

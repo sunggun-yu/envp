@@ -52,7 +52,7 @@ func editCommand() *cobra.Command {
 					return err
 				}
 			}
-			profile, err := currentProfile(cfg, args)
+			profile, err := currentProfile(cmd, cfg, args)
 			if err != nil {
 				checkErrorAndPrintCommandExample(cmd, err)
 				return err

@@ -67,9 +67,9 @@ var _ = Describe("Show", func() {
 		BeforeEach(func() {
 			args = []string{}
 		})
-		It("should not return error", func() {
+		It("should not return error and warn that the default profile is deprecated", func() {
 			Expect(err).ToNot(HaveOccurred())
-			Expect(stderr.String()).To(BeEmpty())
+			Expect(stderr.String()).To(ContainSubstring("the default profile is deprecated"))
 		})
 
 		It("should print out environment variable sets of default profile", func() {

@@ -82,7 +82,7 @@ var _ = Describe("Use", func() {
 		It("should not error and print out success message", func() {
 			Expect(err).ShouldNot(HaveOccurred())
 			Expect(stdout.String()).ShouldNot(BeEmpty())
-			Expect(stderr.String()).Should(BeEmpty())
+			Expect(stderr.String()).Should(ContainSubstring("envp use is deprecated"))
 		})
 
 		It("should change the default profile of config", func() {
@@ -99,7 +99,7 @@ var _ = Describe("Use", func() {
 		It("should not error and print out success message", func() {
 			Expect(err).ShouldNot(HaveOccurred())
 			Expect(stdout.String()).ShouldNot(BeEmpty())
-			Expect(stderr.String()).Should(BeEmpty())
+			Expect(stderr.String()).Should(ContainSubstring("envp use is deprecated"))
 		})
 	})
 
