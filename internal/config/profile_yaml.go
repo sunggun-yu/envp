@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -110,12 +111,35 @@ func (e *childProfileError) Error() string {
 	if errors.As(e.err, &child) {
 		return e.key + "." + child.Error()
 	}
+	var msg string
 	var yerr yaml.Error
 	if errors.As(e.err, &yerr) {
-		return fmt.Sprintf("%s: %s", e.key, yerr.GetMessage())
+		msg = yerr.GetMessage()
+	} else {
+		msg, _, _ = strings.Cut(e.err.Error(), "\n")
 	}
-	msg, _, _ := strings.Cut(e.err.Error(), "\n")
-	return fmt.Sprintf("%s: %s", e.key, msg)
+	return fmt.Sprintf("%s: %s", e.key, plainTypeError(msg))
+}
+
+// goTypeError matches go-yaml's "cannot unmarshal <go type> into Go struct
+// field <struct>.<field> of type <go type>"
+var goTypeError = regexp.MustCompile(`^cannot unmarshal (.+?) into Go struct field .* of type string$`)
+
+// plainTypeError rewrites a type error that names Go types, such as a list
+// where a value should be, into words. other messages are returned as is
+func plainTypeError(msg string) string {
+	m := goTypeError.FindStringSubmatch(msg)
+	if m == nil {
+		return msg
+	}
+	kind := "a " + m[1]
+	switch {
+	case strings.HasPrefix(m[1], "[]"):
+		kind = "a list"
+	case strings.HasPrefix(m[1], "map["):
+		kind = "a mapping"
+	}
+	return "desc, name, value and run must be text, not " + kind
 }
 
 // decodeChildProfile decodes an already resolved value into a Profile

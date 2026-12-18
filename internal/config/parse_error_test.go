@@ -51,6 +51,16 @@ func TestReadErrorHidesValues(t *testing.T) {
 			want:   ": eks.a.b: string was used where mapping is expected",
 		},
 		{
+			name:   "value is a list",
+			config: "profiles:\n  eks:\n    a:\n      env:\n        - name: A\n          value: [" + secret + "]\n",
+			want:   ": eks.a: desc, name, value and run must be text, not a list",
+		},
+		{
+			name:   "value is a mapping",
+			config: "profiles:\n  eks:\n    a:\n      env:\n        - name: A\n          value: {k: " + secret + "}\n",
+			want:   ": eks.a: desc, name, value and run must be text, not a mapping",
+		},
+		{
 			name:   "wrong type in a top-level profile",
 			config: "profiles:\n  a:\n    env: " + secret + "\n",
 			want:   ": a: string was used where sequence is expected",
