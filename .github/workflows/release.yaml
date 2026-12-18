@@ -22,6 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write # sign the build provenance
+      attestations: write # store the build provenance
     needs: release-please
     if: ${{ needs.release-please.outputs.releases_created }}
     steps:
@@ -39,6 +41,8 @@ jobs:
           app-id: ${{ secrets.APP_ID }}
           private-key: ${{ secrets.PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
+      - name: Install syft for SBOMs
+        uses: anchore/sbom-action/download-syft@v0
       - name: Run GoReleaser
         uses: goreleaser/goreleaser-action@v7
         with:
@@ -47,3 +51,7 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+      - name: Attest build provenance
+        uses: actions/attest@v4
+        with:
+          subject-checksums: ./dist/checksums.txt
