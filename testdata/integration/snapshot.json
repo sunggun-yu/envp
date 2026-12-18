@@ -1,6 +1,43 @@
 {
   "Default": "cloud.dev.app-1",
   "Profiles": {
+    "aws.Team-App-Dev": {
+      "Desc": "mixed-case name like an SSO permission set",
+      "Env": [
+        "AWS_PROFILE=Team-App-Dev",
+        "AWS_DEFAULT_REGION=us-west-2",
+        "AWS_SDK_LOAD_CONFIG=true"
+      ],
+      "InitScript": "[]interface {}{map[string]interface {}{\"run\":\"aws sso login --profile $AWS_PROFILE\\n\"}}"
+    },
+    "aws.lab": {
+      "Desc": "aws lab account",
+      "Env": [
+        "AWS_PROFILE=lab",
+        "AWS_DEFAULT_REGION=us-east-1",
+        "AWS_SDK_LOAD_CONFIG=true"
+      ],
+      "InitScript": "[]interface {}{map[string]interface {}{\"run\":\"aws sso login --profile $AWS_PROFILE\\n\"}}"
+    },
+    "aws.lab-provisioner": {
+      "Desc": "provisioner role, signs in through the lab profile",
+      "Env": [
+        "SOURCE_PROFILE=lab",
+        "AWS_PROFILE=lab-provisioner",
+        "AWS_DEFAULT_REGION=us-east-1",
+        "AWS_SDK_LOAD_CONFIG=true"
+      ],
+      "InitScript": "[]interface {}{map[string]interface {}{\"run\":\"aws sso login --profile ${SOURCE_PROFILE}\\n\"}}"
+    },
+    "aws.role-only": {
+      "Desc": "role ARN, no init-script",
+      "Env": [
+        "AWS_ROLE_ARN=arn:aws:iam::123456789012:role/example-role",
+        "AWS_DEFAULT_REGION=us-east-1",
+        "AWS_SDK_LOAD_CONFIG=true"
+      ],
+      "InitScript": "\u003cnil\u003e"
+    },
     "cloud.dev.app-1": {
       "Desc": "cloud dev app-1",
       "Env": [
@@ -40,6 +77,32 @@
         "DOCKER_HOST=ssh://user@192.0.2.10"
       ],
       "InitScript": "\u003cnil\u003e"
+    },
+    "eks.nonprod.app-cluster-1": {
+      "Desc": "eks app-cluster-1",
+      "Env": [
+        "SOURCE_PROFILE=nonprod",
+        "ACCOUNT_NAME=team-nonprod",
+        "CLUSTER_NAME=app-cluster-1",
+        "AWS_PROFILE=${ACCOUNT_NAME}-eks-admin",
+        "AWS_DEFAULT_REGION=us-east-1",
+        "AWS_SDK_LOAD_CONFIG=true",
+        "KUBECONFIG=~/.kube/eks-${ACCOUNT_NAME}-${CLUSTER_NAME}"
+      ],
+      "InitScript": "[]interface {}{map[string]interface {}{\"run\":\"aws sso login --profile ${SOURCE_PROFILE}\\naws eks update-kubeconfig \\\\\\n  --region us-east-1 \\\\\\n  --name ${CLUSTER_NAME} \\\\\\n  --kubeconfig ${KUBECONFIG}\\n\"}}"
+    },
+    "eks.nonprod.app-cluster-2": {
+      "Desc": "eks app-cluster-2",
+      "Env": [
+        "SOURCE_PROFILE=nonprod",
+        "ACCOUNT_NAME=team-nonprod",
+        "CLUSTER_NAME=app-cluster-2",
+        "AWS_PROFILE=${ACCOUNT_NAME}-eks-admin",
+        "AWS_DEFAULT_REGION=us-east-1",
+        "AWS_SDK_LOAD_CONFIG=true",
+        "KUBECONFIG=~/.kube/eks-${ACCOUNT_NAME}-${CLUSTER_NAME}"
+      ],
+      "InitScript": "[]interface {}{map[string]interface {}{\"run\":\"aws sso login --profile ${SOURCE_PROFILE}\\naws eks update-kubeconfig \\\\\\n  --region us-east-1 \\\\\\n  --name ${CLUSTER_NAME} \\\\\\n  --kubeconfig ${KUBECONFIG}\\n\"}}"
     },
     "group-only.child": {
       "Desc": "",

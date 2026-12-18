@@ -134,6 +134,111 @@ profiles:
             value: "hello   world *"
         init-script:
           - run: *commons-onprem-sandbox-env-init-login
+  # AWS profiles named after ~/.aws/config profiles. lists are not indented
+  # under their key, names are mixed case, and init-scripts are inline
+  # literal blocks that read the profile's own env
+  aws:
+    lab:
+      desc: aws lab account
+      env:
+      - name: AWS_PROFILE
+        value: lab
+      - name: AWS_DEFAULT_REGION
+        value: us-east-1
+      - name: AWS_SDK_LOAD_CONFIG
+        value: "true"
+      init-script:
+        - run: |
+            aws sso login --profile $AWS_PROFILE
+    lab-provisioner:
+      desc: provisioner role, signs in through the lab profile
+      env:
+      - name: SOURCE_PROFILE
+        value: lab
+      - name: AWS_PROFILE
+        value: lab-provisioner
+      - name: AWS_DEFAULT_REGION
+        value: us-east-1
+      - name: AWS_SDK_LOAD_CONFIG
+        value: "true"
+      init-script:
+        - run: |
+            aws sso login --profile ${SOURCE_PROFILE}
+    Team-App-Dev:
+      desc: mixed-case name like an SSO permission set
+      env:
+      - name: AWS_PROFILE
+        value: Team-App-Dev
+      - name: AWS_DEFAULT_REGION
+        value: us-west-2
+      - name: AWS_SDK_LOAD_CONFIG
+        value: "true"
+      init-script:
+        - run: |
+            aws sso login --profile $AWS_PROFILE
+    role-only:
+      desc: role ARN, no init-script
+      env:
+      - name: AWS_ROLE_ARN
+        value: arn:aws:iam::123456789012:role/example-role
+      - name: AWS_DEFAULT_REGION
+        value: us-east-1
+      - name: AWS_SDK_LOAD_CONFIG
+        value: "true"
+  # EKS clusters: values refer to env vars defined earlier in the same profile,
+  # KUBECONFIG starts with ~ and uses ${...}, and the init-script runs two
+  # commands, one with line continuations
+  eks:
+    nonprod:
+      app-cluster-1:
+        desc: eks app-cluster-1
+        env:
+        - name: SOURCE_PROFILE
+          value: nonprod
+        - name: ACCOUNT_NAME
+          value: team-nonprod
+        - name: CLUSTER_NAME
+          value: app-cluster-1
+        - name: AWS_PROFILE
+          value: ${ACCOUNT_NAME}-eks-admin
+        - name: AWS_DEFAULT_REGION
+          value: us-east-1
+        - name: AWS_SDK_LOAD_CONFIG
+          value: "true"
+        - name: KUBECONFIG
+          value: ~/.kube/eks-${ACCOUNT_NAME}-${CLUSTER_NAME}
+        init-script:
+          - run: |
+              aws sso login --profile ${SOURCE_PROFILE}
+              aws eks update-kubeconfig \
+                --region us-east-1 \
+                --name ${CLUSTER_NAME} \
+                --kubeconfig ${KUBECONFIG}
+
+      app-cluster-2:
+        desc: eks app-cluster-2
+        env:
+        - name: SOURCE_PROFILE
+          value: nonprod
+        - name: ACCOUNT_NAME
+          value: team-nonprod
+        - name: CLUSTER_NAME
+          value: app-cluster-2
+        - name: AWS_PROFILE
+          value: ${ACCOUNT_NAME}-eks-admin
+        - name: AWS_DEFAULT_REGION
+          value: us-east-1
+        - name: AWS_SDK_LOAD_CONFIG
+          value: "true"
+        - name: KUBECONFIG
+          value: ~/.kube/eks-${ACCOUNT_NAME}-${CLUSTER_NAME}
+        init-script:
+          - run: |
+              aws sso login --profile ${SOURCE_PROFILE}
+              aws eks update-kubeconfig \
+                --region us-east-1 \
+                --name ${CLUSTER_NAME} \
+                --kubeconfig ${KUBECONFIG}
   # profiles without anchors
   docker:
     desc: remote docker host

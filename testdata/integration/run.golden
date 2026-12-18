@@ -1,3 +1,94 @@
+### aws.Team-App-Dev
+exit: 0
+--- stdout
+aws sso login: profile=Team-App-Dev (AWS_PROFILE=Team-App-Dev)
+ENVP_PROFILE=aws.Team-App-Dev
+HTTPS_PROXY=<unset>
+NO_PROXY=<unset>
+KUBECONFIG=<unset>
+CLOUD_PROJECT=<unset>
+CLUSTER_NAME=<unset>
+EXTRA_ARGS=<unset>
+RANCHER_URL=<unset>
+DOCKER_HOST=<unset>
+A=<unset>
+B=<unset>
+AWS_PROFILE=Team-App-Dev
+AWS_DEFAULT_REGION=us-west-2
+AWS_SDK_LOAD_CONFIG=true
+AWS_ROLE_ARN=<unset>
+SOURCE_PROFILE=<unset>
+ACCOUNT_NAME=<unset>
+--- stderr
+
+### aws.lab
+exit: 0
+--- stdout
+aws sso login: profile=lab (AWS_PROFILE=lab)
+ENVP_PROFILE=aws.lab
+HTTPS_PROXY=<unset>
+NO_PROXY=<unset>
+KUBECONFIG=<unset>
+CLOUD_PROJECT=<unset>
+CLUSTER_NAME=<unset>
+EXTRA_ARGS=<unset>
+RANCHER_URL=<unset>
+DOCKER_HOST=<unset>
+A=<unset>
+B=<unset>
+AWS_PROFILE=lab
+AWS_DEFAULT_REGION=us-east-1
+AWS_SDK_LOAD_CONFIG=true
+AWS_ROLE_ARN=<unset>
+SOURCE_PROFILE=<unset>
+ACCOUNT_NAME=<unset>
+--- stderr
+
+### aws.lab-provisioner
+exit: 0
+--- stdout
+aws sso login: profile=lab (AWS_PROFILE=lab-provisioner)
+ENVP_PROFILE=aws.lab-provisioner
+HTTPS_PROXY=<unset>
+NO_PROXY=<unset>
+KUBECONFIG=<unset>
+CLOUD_PROJECT=<unset>
+CLUSTER_NAME=<unset>
+EXTRA_ARGS=<unset>
+RANCHER_URL=<unset>
+DOCKER_HOST=<unset>
+A=<unset>
+B=<unset>
+AWS_PROFILE=lab-provisioner
+AWS_DEFAULT_REGION=us-east-1
+AWS_SDK_LOAD_CONFIG=true
+AWS_ROLE_ARN=<unset>
+SOURCE_PROFILE=lab
+ACCOUNT_NAME=<unset>
+--- stderr
+
+### aws.role-only
+exit: 0
+--- stdout
+ENVP_PROFILE=aws.role-only
+HTTPS_PROXY=<unset>
+NO_PROXY=<unset>
+KUBECONFIG=<unset>
+CLOUD_PROJECT=<unset>
+CLUSTER_NAME=<unset>
+EXTRA_ARGS=<unset>
+RANCHER_URL=<unset>
+DOCKER_HOST=<unset>
+A=<unset>
+B=<unset>
+AWS_PROFILE=<unset>
+AWS_DEFAULT_REGION=us-east-1
+AWS_SDK_LOAD_CONFIG=true
+AWS_ROLE_ARN=arn:aws:iam::123456789012:role/example-role
+SOURCE_PROFILE=<unset>
+ACCOUNT_NAME=<unset>
+--- stderr
+
 ### cloud.dev.app-1
 exit: 0
 --- stdout
@@ -18,6 +109,12 @@ RANCHER_URL=<unset>
 DOCKER_HOST=<unset>
 A=<unset>
 B=<unset>
+AWS_PROFILE=<unset>
+AWS_DEFAULT_REGION=<unset>
+AWS_SDK_LOAD_CONFIG=<unset>
+AWS_ROLE_ARN=<unset>
+SOURCE_PROFILE=<unset>
+ACCOUNT_NAME=<unset>
 proxy file: 10.0.0.13
 --- stderr
 
@@ -37,6 +134,12 @@ RANCHER_URL=<unset>
 DOCKER_HOST=<unset>
 A=<unset>
 B=<unset>
+AWS_PROFILE=<unset>
+AWS_DEFAULT_REGION=<unset>
+AWS_SDK_LOAD_CONFIG=<unset>
+AWS_ROLE_ARN=<unset>
+SOURCE_PROFILE=<unset>
+ACCOUNT_NAME=<unset>
 --- stderr
 
 ### cloud.prod.app-1
@@ -60,6 +163,12 @@ RANCHER_URL=<unset>
 DOCKER_HOST=<unset>
 A=<unset>
 B=<unset>
+AWS_PROFILE=<unset>
+AWS_DEFAULT_REGION=<unset>
+AWS_SDK_LOAD_CONFIG=<unset>
+AWS_ROLE_ARN=<unset>
+SOURCE_PROFILE=<unset>
+ACCOUNT_NAME=<unset>
 proxy file: 10.0.0.14
 --- stderr
 
@@ -77,6 +186,62 @@ RANCHER_URL=<unset>
 DOCKER_HOST=ssh://user@192.0.2.10
 A=<unset>
 B=<unset>
+AWS_PROFILE=<unset>
+AWS_DEFAULT_REGION=<unset>
+AWS_SDK_LOAD_CONFIG=<unset>
+AWS_ROLE_ARN=<unset>
+SOURCE_PROFILE=<unset>
+ACCOUNT_NAME=<unset>
+--- stderr
+
+### eks.nonprod.app-cluster-1
+exit: 0
+--- stdout
+aws sso login: profile=nonprod (AWS_PROFILE=team-nonprod-eks-admin)
+aws eks update-kubeconfig: wrote $HOME/.kube/eks-team-nonprod-app-cluster-1
+ENVP_PROFILE=eks.nonprod.app-cluster-1
+HTTPS_PROXY=<unset>
+NO_PROXY=<unset>
+KUBECONFIG=$HOME/.kube/eks-team-nonprod-app-cluster-1
+CLOUD_PROJECT=<unset>
+CLUSTER_NAME=app-cluster-1
+EXTRA_ARGS=<unset>
+RANCHER_URL=<unset>
+DOCKER_HOST=<unset>
+A=<unset>
+B=<unset>
+AWS_PROFILE=team-nonprod-eks-admin
+AWS_DEFAULT_REGION=us-east-1
+AWS_SDK_LOAD_CONFIG=true
+AWS_ROLE_ARN=<unset>
+SOURCE_PROFILE=nonprod
+ACCOUNT_NAME=team-nonprod
+kubeconfig file: cluster=app-cluster-1 region=us-east-1 profile=team-nonprod-eks-admin
+--- stderr
+
+### eks.nonprod.app-cluster-2
+exit: 0
+--- stdout
+aws sso login: profile=nonprod (AWS_PROFILE=team-nonprod-eks-admin)
+aws eks update-kubeconfig: wrote $HOME/.kube/eks-team-nonprod-app-cluster-2
+ENVP_PROFILE=eks.nonprod.app-cluster-2
+HTTPS_PROXY=<unset>
+NO_PROXY=<unset>
+KUBECONFIG=$HOME/.kube/eks-team-nonprod-app-cluster-2
+CLOUD_PROJECT=<unset>
+CLUSTER_NAME=app-cluster-2
+EXTRA_ARGS=<unset>
+RANCHER_URL=<unset>
+DOCKER_HOST=<unset>
+A=<unset>
+B=<unset>
+AWS_PROFILE=team-nonprod-eks-admin
+AWS_DEFAULT_REGION=us-east-1
+AWS_SDK_LOAD_CONFIG=true
+AWS_ROLE_ARN=<unset>
+SOURCE_PROFILE=nonprod
+ACCOUNT_NAME=team-nonprod
+kubeconfig file: cluster=app-cluster-2 region=us-east-1 profile=team-nonprod-eks-admin
 --- stderr
 
 ### group-only.child
@@ -93,6 +258,12 @@ RANCHER_URL=<unset>
 DOCKER_HOST=<unset>
 A=<unset>
 B=b
+AWS_PROFILE=<unset>
+AWS_DEFAULT_REGION=<unset>
+AWS_SDK_LOAD_CONFIG=<unset>
+AWS_ROLE_ARN=<unset>
+SOURCE_PROFILE=<unset>
+ACCOUNT_NAME=<unset>
 --- stderr
 
 ### onprem.nonprod.cluster-a
@@ -111,6 +282,12 @@ RANCHER_URL=https://rancher.example.internal
 DOCKER_HOST=<unset>
 A=<unset>
 B=<unset>
+AWS_PROFILE=<unset>
+AWS_DEFAULT_REGION=<unset>
+AWS_SDK_LOAD_CONFIG=<unset>
+AWS_ROLE_ARN=<unset>
+SOURCE_PROFILE=<unset>
+ACCOUNT_NAME=<unset>
 --- stderr
 
 ### onprem.nonprod.sandbox
@@ -128,6 +305,12 @@ RANCHER_URL=https://sandbox.example.internal
 DOCKER_HOST=<unset>
 A=<unset>
 B=<unset>
+AWS_PROFILE=<unset>
+AWS_DEFAULT_REGION=<unset>
+AWS_SDK_LOAD_CONFIG=<unset>
+AWS_ROLE_ARN=<unset>
+SOURCE_PROFILE=<unset>
+ACCOUNT_NAME=<unset>
 --- stderr
 
 ### single-init
@@ -145,5 +328,11 @@ RANCHER_URL=<unset>
 DOCKER_HOST=<unset>
 A=a
 B=<unset>
+AWS_PROFILE=<unset>
+AWS_DEFAULT_REGION=<unset>
+AWS_SDK_LOAD_CONFIG=<unset>
+AWS_ROLE_ARN=<unset>
+SOURCE_PROFILE=<unset>
+ACCOUNT_NAME=<unset>
 --- stderr
 

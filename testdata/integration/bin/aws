@@ -1,0 +1,28 @@
+#!/bin/sh
+# fake aws CLI for the integration test. it echoes what it was asked to do and
+# writes the kubeconfig file that `aws eks update-kubeconfig` would write.
+case "$1 $2" in
+  "sso login")
+    # aws sso login --profile <profile>
+    echo "aws sso login: profile=$4 (AWS_PROFILE=$AWS_PROFILE)"
+    ;;
+  "eks update-kubeconfig")
+    # aws eks update-kubeconfig --region <region> --name <name> --kubeconfig <file>
+    shift 2
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --region) region=$2 ;;
+        --name) name=$2 ;;
+        --kubeconfig) file=$2 ;;
+      esac
+      shift 2
+    done
+    mkdir -p "$(dirname "$file")"
+    echo "cluster=$name region=$region profile=$AWS_PROFILE" > "$file"
+    echo "aws eks update-kubeconfig: wrote $file"
+    ;;
+  *)
+    echo "aws: unknown command: $*" >&2
+    exit 2
+    ;;
+esac
