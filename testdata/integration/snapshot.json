@@ -10,7 +10,7 @@
         "CLOUD_PROJECT=dev-project-1",
         "CLUSTER_NAME=dev-app-1"
       ],
-      "InitScript": "[]interface {}{map[string]interface {}{\"run\":\"if [ -z \\\"$CLOUD_PROJECT\\\" ]; then\\n    echo \\\"CLOUD_PROJECT is not set\\\"\\n    exit 1\\nfi\\necho \\\"logged in to $CLOUD_PROJECT\\\"\\n\"}, map[string]interface {}{\"run\":\"echo \\\"writing kubeconfig\\\" \\\\\\n  --project $CLOUD_PROJECT \\\\\\n  --cluster $CLUSTER_NAME \\\\\\n  --file $HOME/.kube/$CLUSTER_NAME\\n\"}}"
+      "InitScript": "[]interface {}{map[string]interface {}{\"run\":\"if [ -z \\\"$CLOUD_PROJECT\\\" ]; then\\n    echo \\\"CLOUD_PROJECT is not set\\\"\\n    exit 1\\nfi\\necho \\\"logged in to $CLOUD_PROJECT\\\"\\n\"}, map[string]interface {}{\"run\":\"echo \\\"writing kubeconfig\\\" \\\\\\n  --project $CLOUD_PROJECT \\\\\\n  --cluster $CLUSTER_NAME \\\\\\n  --file $HOME/.kube/$CLUSTER_NAME\\n\"}, map[string]interface {}{\"run\":\"# configure k8s-api-proxy\\necho \\\"retrieving k8s-api-proxy ...\\\"\\n# echo \\\"project id: ${CLOUD_PROJECT}\\\"\\nmkdir -p ~/.kube/proxies\\nproxy_subnetwork=$(cloudctl clusters describe $CLUSTER_NAME --project $CLOUD_PROJECT | sed 's/.*\\\"subnetwork\\\": \\\"\\\\([^\\\"]*\\\\)\\\".*/\\\\1/')\\necho \\\"proxy subnetwork: $proxy_subnetwork\\\"\\nproxy_ip=$(cloudctl rules list \\\\\\n  --project $CLOUD_PROJECT \\\\\\n  --filter \\\"subnetwork: $proxy_subnetwork AND description: api-proxy\\\" \\\\\\n  | sed 's/.*\\\"IPAddress\\\": \\\"\\\\([^\\\"]*\\\\)\\\".*/\\\\1/'\\n)\\necho \\\"proxy ip: $proxy_ip\\\"\\necho $proxy_ip \u003e $HOME/.kube/proxies/${CLOUD_PROJECT}_${CLUSTER_NAME}\\necho $HTTPS_PROXY\\n\"}}"
     },
     "cloud.dev.app-2": {
       "Desc": "cloud dev app-2",
@@ -32,7 +32,7 @@
         "CLOUD_PROJECT=prod-project-1",
         "CLUSTER_NAME=prod-app-1"
       ],
-      "InitScript": "[]interface {}{map[string]interface {}{\"run\":\"if [ -z \\\"$CLOUD_PROJECT\\\" ]; then\\n    echo \\\"CLOUD_PROJECT is not set\\\"\\n    exit 1\\nfi\\necho \\\"logged in to $CLOUD_PROJECT\\\"\\n\"}, map[string]interface {}{\"run\":\"echo \\\"writing kubeconfig\\\" \\\\\\n  --project $CLOUD_PROJECT \\\\\\n  --cluster $CLUSTER_NAME \\\\\\n  --file $HOME/.kube/$CLUSTER_NAME\\n\"}, map[string]interface {}{\"run\":\"echo \\\"prod: be careful\\\"\"}}"
+      "InitScript": "[]interface {}{map[string]interface {}{\"run\":\"if [ -z \\\"$CLOUD_PROJECT\\\" ]; then\\n    echo \\\"CLOUD_PROJECT is not set\\\"\\n    exit 1\\nfi\\necho \\\"logged in to $CLOUD_PROJECT\\\"\\n\"}, map[string]interface {}{\"run\":\"echo \\\"writing kubeconfig\\\" \\\\\\n  --project $CLOUD_PROJECT \\\\\\n  --cluster $CLUSTER_NAME \\\\\\n  --file $HOME/.kube/$CLUSTER_NAME\\n\"}, map[string]interface {}{\"run\":\"# configure k8s-api-proxy\\necho \\\"retrieving k8s-api-proxy ...\\\"\\n# echo \\\"project id: ${CLOUD_PROJECT}\\\"\\nmkdir -p ~/.kube/proxies\\nproxy_subnetwork=$(cloudctl clusters describe $CLUSTER_NAME --project $CLOUD_PROJECT | sed 's/.*\\\"subnetwork\\\": \\\"\\\\([^\\\"]*\\\\)\\\".*/\\\\1/')\\necho \\\"proxy subnetwork: $proxy_subnetwork\\\"\\nproxy_ip=$(cloudctl rules list \\\\\\n  --project $CLOUD_PROJECT \\\\\\n  --filter \\\"subnetwork: $proxy_subnetwork AND description: api-proxy\\\" \\\\\\n  | sed 's/.*\\\"IPAddress\\\": \\\"\\\\([^\\\"]*\\\\)\\\".*/\\\\1/'\\n)\\necho \\\"proxy ip: $proxy_ip\\\"\\necho $proxy_ip \u003e $HOME/.kube/proxies/${CLOUD_PROJECT}_${CLUSTER_NAME}\\necho $HTTPS_PROXY\\n\"}, map[string]interface {}{\"run\":\"echo \\\"prod: be careful\\\"\"}}"
     },
     "docker": {
       "Desc": "remote docker host",

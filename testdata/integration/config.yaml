@@ -28,6 +28,25 @@ commons-cloud:
         --cluster $CLUSTER_NAME \
         --file $HOME/.kube/$CLUSTER_NAME
 
+    # same shape as a real shared script: comments, commented-out lines,
+    # ~ and $HOME, command substitution over several lines, and env vars that
+    # come from the profile and from merged anchors
+    k8s-api-proxy: &commons-cloud-env-init-k8s-api-proxy |
+      # configure k8s-api-proxy
+      echo "retrieving k8s-api-proxy ..."
+      # echo "project id: ${CLOUD_PROJECT}"
+      mkdir -p ~/.kube/proxies
+      proxy_subnetwork=$(cloudctl clusters describe $CLUSTER_NAME --project $CLOUD_PROJECT | sed 's/.*"subnetwork": "\([^"]*\)".*/\1/')
+      echo "proxy subnetwork: $proxy_subnetwork"
+      proxy_ip=$(cloudctl rules list \
+        --project $CLOUD_PROJECT \
+        --filter "subnetwork: $proxy_subnetwork AND description: api-proxy" \
+        | sed 's/.*"IPAddress": "\([^"]*\)".*/\1/'
+      )
+      echo "proxy ip: $proxy_ip"
+      echo $proxy_ip > $HOME/.kube/proxies/${CLOUD_PROJECT}_${CLUSTER_NAME}
+      echo $HTTPS_PROXY
+
 # shared scripts for on-prem clusters
 commons-onprem:
   env-init:
@@ -59,6 +78,7 @@ profiles:
         init-script:
           - run: *commons-cloud-env-init-login
           - run: *commons-cloud-env-init-kubeconfig
+          - run: *commons-cloud-env-init-k8s-api-proxy
       app-2:
         desc: cloud dev app-2
         env:
@@ -88,6 +108,7 @@ profiles:
         init-script:
           - run: *commons-cloud-env-init-login
           - run: *commons-cloud-env-init-kubeconfig
+          - run: *commons-cloud-env-init-k8s-api-proxy
           - run: 'echo "prod: be careful"'
   onprem:
     desc: on-prem clusters
