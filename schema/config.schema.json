@@ -77,9 +77,9 @@
       "type": "object",
       "properties": {
         "name": {
-          "description": "Variable name. Unquoted names such as TRUE or 123 are kept as written.",
+          "description": "Variable name: letters, digits and underscores, not starting with a digit, so a shell can use it. Unquoted numbers and booleans such as 123 or TRUE are kept as written, and the pattern does not check them.",
           "type": ["string", "number", "boolean"],
-          "pattern": "^[^=]+$"
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
         },
         "value": {
           "description": "Variable value.",

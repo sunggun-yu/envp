@@ -84,6 +84,10 @@ Any JSON Schema validator can check a config from the command line, for example 
 check-jsonschema --schemafile https://raw.githubusercontent.com/sunggun-yu/envp/main/schema/config.schema.json ~/.config/envp/config.yaml
 ```
 
+A validator's error can quote the value it rejects, such as a whole init-script. For a config that holds secrets, don't paste that output into an issue, a CI log or an agent's context. The exit code alone tells you whether the file is valid.
+
+envp keeps the modeline when `add`, `edit`, `delete` or `use` rewrites the file, as long as it is the first line and the file has no other comments. This schema describes the 1.x format and stays at this URL; a 2.0 format will get its own file.
+
 ### Start new shell with profile
 
 You can create new shell session with injected environment variable from your profile.
