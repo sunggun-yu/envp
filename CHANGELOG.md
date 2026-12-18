@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.1](https://github.com/sunggun-yu/envp/compare/v1.7.0...v1.7.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **config:** keep values intact on load ([#211](https://github.com/sunggun-yu/envp/issues/211)) ([03daa20](https://github.com/sunggun-yu/envp/commit/03daa20e673a94664f68e385fe40cb8884364f39))
+
 ## [1.7.0](https://github.com/sunggun-yu/envp/compare/v1.6.0...v1.7.0) (2026-12-18)
 
 
