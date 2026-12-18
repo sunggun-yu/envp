@@ -59,6 +59,22 @@ profiles:
           echo "this is init script 2"
 ```
 
+### Editor support and checks
+
+A JSON Schema for the config file is at [`schema/config.schema.json`](schema/config.schema.json). Editors that use the YAML language server (VS Code with the Red Hat YAML extension, Neovim, Zed, JetBrains) give completion, hover docs and errors when the first line of the config is:
+
+```yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/sunggun-yu/envp/main/schema/config.schema.json
+```
+
+The schema catches mistakes envp would otherwise ignore or misread: a misspelled field such as `init_script`, an `env` entry without `name` or with a misspelled key, an init-script step without `run`, and spaces or dots in profile names. Top-level keys other than `profiles` are allowed, so blocks that only hold YAML anchors keep working.
+
+Any JSON Schema validator can check a config from the command line, for example [check-jsonschema](https://github.com/python-jsonschema/check-jsonschema):
+
+```bash
+check-jsonschema --schemafile https://raw.githubusercontent.com/sunggun-yu/envp/main/schema/config.schema.json ~/.config/envp/config.yaml
+```
+
 ### Start new shell with profile
 
 You can create new shell session with injected environment variable from your profile.
