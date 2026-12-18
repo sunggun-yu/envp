@@ -26,7 +26,10 @@ func TestConfigFile(t *testing.T) {
 	const cases = 100
 	var (
 		wg     sync.WaitGroup
-		update sync.Mutex // one read-modify-save at a time
+		// one read-modify-save at a time. readers hold it shared: a Read
+		// re-decodes the file into the shared Config, so a Read between a
+		// writer's SetProfile and Save would drop the unsaved profile
+		update sync.RWMutex
 	)
 	for i := 1; i <= cases; i++ {
 		wg.Add(2)
@@ -48,6 +51,8 @@ func TestConfigFile(t *testing.T) {
 		// reader: runs alongside the writers
 		go func() {
 			defer wg.Done()
+			update.RLock()
+			defer update.RUnlock()
 			c, err := cf.Read()
 			assert.NoError(t, err, "read")
 			_ = c.ProfileNames()
