@@ -118,7 +118,7 @@ Option B is the preferred direction as of 2026-12-18. The rest of this ADR assum
     - a reference to a variable nothing sets reported by `validate` (and a warning or error at run time, not an empty string)
     - `$(...)` resolving after the plain variables it uses
 
-    Today's resolver handles one step ahead and silently gives an empty string for two.
+    Today's resolver handles one step ahead and silently gives an empty string for two. This builds on how values are read, so it starts after #211, which keeps values as written (1.7.0 changed `1.30` to `1.3`).
 11. **Making the overlay stick for agents.** An agent types its own chain, so it can leave `agent.readonly` off, and `unset:` can't undo files an init-script already wrote. Proposal:
     - `ENVP_OVERLAY=agent.readonly`, set once by the agent harness, appends those profiles to every chain.
     - An optional `require-overlay: true` on a profile such as `eks.prod` refuses to run it without one.
