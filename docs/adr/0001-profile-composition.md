@@ -88,7 +88,7 @@ Option B is the preferred direction as of 2026-12-18. The rest of this ADR assum
 - **env.** Variables merge by name, and the last value wins.
 - **Removing variables.** `unset:` removes variables set by something earlier in the chain, for example session tokens in an agent overlay.
 - **Init-scripts.** All env is merged and resolved before any init-script runs. Scripts then run in merge order.
-- **Each profile once.** A profile reached more than once in a chain (for example `a` and `b` both use `gke.defaults`) is applied once, at its first position.
+- **Runs as written.** envp doesn't deduplicate. If a profile is reached more than once, for example because `a` and `b` both use `gke.defaults`, it is applied each time, and its init-scripts run each time. Whether to repeat a base is the user's call, and init-scripts should be safe to rerun, as the `gcloud auth print-access-token || gcloud auth login` pattern already is.
 - **desc.** A profile's description is never inherited.
 - **Checks.** `validate` reports `use:` cycles, missing targets, and chains or nesting deeper than the limit.
 - **Tracing.** `show --resolve` reports which profile each variable came from.
