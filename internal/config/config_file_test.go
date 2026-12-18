@@ -25,7 +25,7 @@ func TestConfigFile(t *testing.T) {
 
 	const cases = 100
 	var (
-		wg     sync.WaitGroup
+		wg sync.WaitGroup
 		// one read-modify-save at a time. readers hold it shared: a Read
 		// re-decodes the file into the shared Config, so a Read between a
 		// writer's SetProfile and Save would drop the unsaved profile
