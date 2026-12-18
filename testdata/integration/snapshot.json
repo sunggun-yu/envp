@@ -160,6 +160,36 @@
       ],
       "InitScript": "[]interface {}{map[string]interface {}{\"run\":\"echo \\\"sandbox login\\\"\\n\"}}"
     },
+    "scalars.unquoted": {
+      "Desc": "unquoted numbers and booleans keep the text as written",
+      "Env": [
+        "VER=1.30",
+        "ONE=1.0",
+        "HALF=.5",
+        "OCT=0755",
+        "OCT_O=0o17",
+        "HEX=0x1F",
+        "EXP=1e3",
+        "UNDERSCORE=1_000",
+        "PLUS=+1",
+        "NEG_ZERO=-0",
+        "BIG=12345678901234567890",
+        "BOOL=true",
+        "BOOL_TITLE=True",
+        "YES=yes",
+        "OFF=off",
+        "DATE=2026-12-18",
+        "TIME=12:30:00",
+        "NUL=",
+        "TILDE=",
+        "QUOTED=1.30",
+        "TRUE=x",
+        "123=y",
+        "CHART_VERSION=1.30",
+        "CHART_VERSION=1.30"
+      ],
+      "InitScript": "\u003cnil\u003e"
+    },
     "single-init": {
       "Desc": "init-script as a string",
       "Env": [

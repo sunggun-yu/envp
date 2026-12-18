@@ -102,6 +102,28 @@ var _ = Describe("envp binary", Ordered, func() {
 		Expect(session.Out.Contents()).To(BeEmpty())
 	})
 
+	It("passes unquoted numbers and booleans through as written", func() {
+		h := GinkgoT().TempDir()
+		d := filepath.Join(h, ".config", "envp")
+		Expect(os.MkdirAll(d, 0o755)).To(Succeed())
+		Expect(os.WriteFile(filepath.Join(d, "config.yaml"), []byte(`profiles:
+  grp:
+    nested:
+      env:
+        - {name: VER, value: 1.30}
+        - {name: OCT, value: 0755}
+        - {name: TRUE, value: true}
+        - {name: HEX, value: 0x1F}
+        - {name: NUL, value: null}
+`), 0o600)).To(Succeed())
+		c := exec.Command(binPath, "grp.nested", "--", "sh", "-c", `printf '%s %s %s %s [%s]' "$VER" "$OCT" "$TRUE" "$HEX" "$NUL"`)
+		c.Env = append(os.Environ(), "ENVP_CONFIG=", "XDG_CONFIG_HOME=", "HOME="+h, "NO_COLOR=1")
+		session, err := gexec.Start(c, GinkgoWriter, GinkgoWriter)
+		Expect(err).NotTo(HaveOccurred())
+		Eventually(session).Should(gexec.Exit(0))
+		Expect(string(session.Out.Contents())).To(Equal("1.30 0755 true 0x1F []"))
+	})
+
 	It("prints the version on stdout", func() {
 		session := run("version")
 		Expect(session.ExitCode()).To(Equal(0))

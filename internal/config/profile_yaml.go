@@ -148,8 +148,9 @@ func decodeChildProfile(value interface{}) (*Profile, error) {
 	if value == nil {
 		return child, nil
 	}
-	// value came from the decoder, so it always marshals
-	b, _ := yaml.Marshal(value)
+	// value came from the decoder, so it always marshals. JSON style quotes
+	// every string, so a value such as ".inf" or "0755" is read back as text
+	b, _ := yaml.MarshalWithOptions(value, yaml.JSON())
 	if err := yaml.Unmarshal(b, child); err != nil {
 		return nil, err
 	}

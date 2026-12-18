@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"github.com/goccy/go-yaml"
+	"github.com/goccy/go-yaml/parser"
 	"github.com/sunggun-yu/envp/internal/util"
 )
 
@@ -99,7 +100,15 @@ func (c *ConfigFile) Read() (*Config, error) {
 		// another goroutine uses the Config is a data race
 		c.config.SetMutex(&c.mu)
 	}
-	if err := yaml.Unmarshal(b, c.config); err != nil {
+	file, err := parser.ParseBytes(b, 0)
+	if err != nil {
+		return nil, c.parseError(err)
+	}
+	if len(file.Docs) == 0 || file.Docs[0].Body == nil {
+		return c.config, nil
+	}
+	body := keepScalarText(file.Docs[0].Body)
+	if err := yaml.NodeToValue(body, c.config); err != nil {
 		return nil, c.parseError(err)
 	}
 	return c.config, nil
