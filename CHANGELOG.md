@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.7.0](https://github.com/sunggun-yu/envp/compare/v1.6.0...v1.7.0) (2026-12-18)
+
+
+### Features
+
+* **cmd:** add delete --yes for non-interactive use ([#186](https://github.com/sunggun-yu/envp/issues/186)) ([3a8d274](https://github.com/sunggun-yu/envp/commit/3a8d274cf2185500204419d3860ea7739c1eb725))
+* **cmd:** deprecate default profile and envp use ([#189](https://github.com/sunggun-yu/envp/issues/189)) ([9977cab](https://github.com/sunggun-yu/envp/commit/9977cab2fdc789f789a776b314bbc5f3cd5318ca))
+
+
+### Bug Fixes
+
+* **cmd:** don't rewrite configs with anchors or comments ([#187](https://github.com/sunggun-yu/envp/issues/187)) ([a8d84e0](https://github.com/sunggun-yu/envp/commit/a8d84e0883698e5144ead295ae9c3de554990d2c))
+* **cmd:** exit with the command's exit code ([#183](https://github.com/sunggun-yu/envp/issues/183)) ([ea37cb4](https://github.com/sunggun-yu/envp/commit/ea37cb45aa01446c5d233fe0018d611a2bbcae7c))
+* **cmd:** print command output on stdout ([#173](https://github.com/sunggun-yu/envp/issues/173)) ([98b9e31](https://github.com/sunggun-yu/envp/commit/98b9e315a982d7debe93332410729ed25d27d03e))
+* **config:** keep -e values that contain = ([#184](https://github.com/sunggun-yu/envp/issues/184)) ([8f96b9a](https://github.com/sunggun-yu/envp/commit/8f96b9a922b5e2af98702b7e80968b6de600bc1d))
+* **deps:** patch Go toolchain and dependencies ([#170](https://github.com/sunggun-yu/envp/issues/170)) ([6fa435b](https://github.com/sunggun-yu/envp/commit/6fa435b26e96bd89fdeb076cefa313114329a393))
+* **shell:** keep whitespace in env values ([#185](https://github.com/sunggun-yu/envp/issues/185)) ([a67c1ee](https://github.com/sunggun-yu/envp/commit/a67c1ee6114c020f22da40bce0a6ab76ed6bfcc9))
+
 ## [1.6.0](https://github.com/sunggun-yu/envp/compare/v1.5.0...v1.6.0) (2024-12-30)
 
 
