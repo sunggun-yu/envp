@@ -25,16 +25,52 @@ func init() {
 	cobra.OnInitialize(initConfig)
 }
 
+// envConfig is ENVP_CONFIG as envp was started with. initConfig sets the
+// variable for child processes, so later reads of it in the same process (the
+// in-process tests) must not see that value
+var envConfig = os.Getenv(config.EnvConfigKey)
+
 // initConfig initialize the config file
 func initConfig() {
+	if err := loadConfig(); err != nil {
+		fmt.Fprintln(os.Stderr, "Error:", err)
+		os.Exit(1)
+	}
+}
+
+// loadConfig resolves the config path, loads the file and exports its path as
+// ENVP_CONFIG, so every process envp starts (value substitution, init-scripts,
+// the command, the start shell) and a nested envp read the same file. a
+// profile can still override ENVP_CONFIG, since its env is added after
+// os.Environ()
+func loadConfig() error {
 	lookup := config.DefaultPathLookup(configFlag)
 	lookup.Default = configFileName
-	if cfg, err := config.NewConfigFile(config.ResolvePath(lookup)); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	} else {
-		configFile = cfg
+	lookup.Getenv = func(k string) string {
+		if k == config.EnvConfigKey {
+			return envConfig
+		}
+		return os.Getenv(k)
 	}
+	path := config.ResolvePath(lookup)
+
+	// a path the user typed must exist: creating it would turn a typo into an
+	// empty config. only the default location is still created, as in 1.x
+	if configFlag != "" || envConfig != "" {
+		if _, err := os.Stat(path); err != nil {
+			if os.IsNotExist(err) {
+				return fmt.Errorf("config file %s does not exist", path)
+			}
+			return err
+		}
+	}
+
+	cfg, err := config.NewConfigFile(path)
+	if err != nil {
+		return err
+	}
+	configFile = cfg
+	return os.Setenv(config.EnvConfigKey, cfg.Name())
 }
 
 // Execute execute the root command and sub commands
@@ -155,7 +191,6 @@ func rootCommand(sh *shell.ShellCommand) *cobra.Command {
 			}
 
 			// Execute command
-			sh.ExtraEnv = configEnv()
 			if err := sh.Execute(command, profile, flags.skipInitScript); err != nil {
 				return err
 			}

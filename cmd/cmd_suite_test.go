@@ -23,4 +23,12 @@ var _ = BeforeSuite(func() {
 	// ENVP_CONFIG wins over configFileName, so a value from the developer's
 	// shell would point every spec at the wrong file
 	Expect(os.Unsetenv("ENVP_CONFIG")).To(Succeed())
+	envConfig = ""
+})
+
+// in-process commands export ENVP_CONFIG for the processes they start. clear
+// it after each spec, so specs that run the binary with os.Environ() don't
+// inherit a config chosen by an earlier spec
+var _ = AfterEach(func() {
+	Expect(os.Unsetenv("ENVP_CONFIG")).To(Succeed())
 })

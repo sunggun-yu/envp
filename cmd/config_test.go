@@ -15,6 +15,7 @@ import (
 var _ = Describe("config path", func() {
 	It("prints the resolved config file on stdout", func() {
 		path := filepath.Join(GinkgoT().TempDir(), "config.yaml")
+		Expect(os.WriteFile(path, []byte("profiles: {}\n"), 0o600)).To(Succeed())
 		var stdout, stderr strings.Builder
 		rootCmd.SetOut(&stdout)
 		rootCmd.SetErr(&stderr)
@@ -128,6 +129,47 @@ var _ = Describe("selecting the config file", Ordered, func() {
 		Expect(lines).To(HaveLen(2))
 		Expect(lines[0]).To(Equal(fileA))
 		Expect(strings.TrimSpace(lines[1])).To(Equal("only-in-a"))
+	})
+
+	It("passes the selected config to a nested envp inside an env value", func() {
+		nested := filepath.Join(dir, "nested.yaml")
+		Expect(os.WriteFile(nested, []byte(`profiles:
+  inner:
+    env:
+      - name: V
+        value: from-nested
+  outer:
+    env:
+      - name: NESTED
+        value: $(`+binPath+` inner -- sh -c 'printf %s "$V"')
+`), 0o600)).To(Succeed())
+		s := run("--config", nested, "outer", "--", "sh", "-c", `printf '%s' "$NESTED"`)
+		Expect(s.ExitCode()).To(Equal(0))
+		Expect(out(s)).To(Equal("from-nested"))
+	})
+
+	DescribeTable("fails without creating the file when an explicit path does not exist",
+		func(args []string, env []string) {
+			extraEnv = env
+			s := run(args...)
+			Expect(s.ExitCode()).To(Equal(1))
+			Expect(string(s.Err.Contents())).To(ContainSubstring("taem.yaml does not exist"))
+			Expect(s.Out.Contents()).To(BeEmpty())
+			Expect(filepath.Join(dir, "taem.yaml")).NotTo(BeAnExistingFile())
+		},
+		Entry("--config", []string{"--config", "taem.yaml", "list"}, nil),
+		Entry("ENVP_CONFIG", []string{"list"}, []string{"ENVP_CONFIG=taem.yaml"}),
+		Entry("config path", []string{"config", "path", "-c", "taem.yaml"}, nil),
+	)
+
+	It("still creates the default config when it is missing", func() {
+		emptyHome := GinkgoT().TempDir()
+		c := exec.Command(binPath, "list")
+		c.Env = append(os.Environ(), "ENVP_CONFIG=", "XDG_CONFIG_HOME=", "HOME="+emptyHome)
+		s, err := gexec.Start(c, GinkgoWriter, GinkgoWriter)
+		Expect(err).NotTo(HaveOccurred())
+		Eventually(s).Should(gexec.Exit(0))
+		Expect(filepath.Join(emptyHome, ".config", "envp", "config.yaml")).To(BeAnExistingFile())
 	})
 
 	It("lets a profile override ENVP_CONFIG", func() {

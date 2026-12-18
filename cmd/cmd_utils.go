@@ -45,9 +45,3 @@ func checkErrorAndPrintCommandExample(cmd *cobra.Command, err error) {
 		printExample(cmd)
 	}
 }
-
-// configEnv returns the environment that points commands envp runs at the
-// config file in use, so a nested envp reads the same file
-func configEnv() []string {
-	return []string{config.EnvConfigKey + "=" + configFile.Name()}
-}

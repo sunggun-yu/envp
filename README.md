@@ -33,7 +33,9 @@ gh attestation verify envp_<version>_darwin_arm64.tar.gz -R sunggun-yu/envp
 
 Location of config file is `~/.config/envp/config.yaml`, or `$XDG_CONFIG_HOME/envp/config.yaml` when `XDG_CONFIG_HOME` is set.
 
-To use another file, pass `--config <path>` (`-c`) or set `ENVP_CONFIG`. The flag wins over the variable. `envp config path` prints the file envp uses, and commands run by envp get `ENVP_CONFIG` set to it, so a nested `envp` reads the same file.
+To use another file, pass `--config <path>` (`-c`) or set `ENVP_CONFIG`. The flag wins over the variable. `envp config path` prints the file envp uses, and commands run by envp get `ENVP_CONFIG` set to it, so a nested `envp` reads the same file. A file named with `--config` or `ENVP_CONFIG` must exist; envp only creates the default file.
+
+Whatever sets `ENVP_CONFIG` (a `.envrc`, a wrapper script, an agent's settings) decides which init-scripts run, just as `KUBECONFIG` decides which cluster you talk to. Check it with `envp config path`.
 
 ```bash
 envp --config ./team.yaml list
