@@ -1,0 +1,35 @@
+name: attest-release
+
+# Attests the files of a published release when the release workflow
+# stopped before its attestation step. It attests the published files as
+# they are, so the result names this workflow, not the build.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to attest, such as v1.8.0
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  attest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # sign the provenance
+      attestations: write # store the provenance
+    steps:
+      - name: Download release files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D dist
+          cd dist && sha256sum -c checksums.txt
+      - name: Attest provenance
+        uses: actions/attest@v4
+        with:
+          subject-checksums: ./dist/checksums.txt
