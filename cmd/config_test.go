@@ -159,7 +159,28 @@ var _ = Describe("selecting the config file", Ordered, func() {
 		},
 		Entry("--config", []string{"--config", "taem.yaml", "list"}, nil),
 		Entry("ENVP_CONFIG", []string{"list"}, []string{"ENVP_CONFIG=taem.yaml"}),
-		Entry("config path", []string{"config", "path", "-c", "taem.yaml"}, nil),
+	)
+
+	DescribeTable("a missing explicit path only fails commands that need the config",
+		func(args []string, code int, stdout string) {
+			extraEnv = []string{"ENVP_CONFIG=taem.yaml"}
+			s := run(args...)
+			Expect(s.ExitCode()).To(Equal(code))
+			if stdout != "" {
+				Expect(out(s)).To(Equal(strings.ReplaceAll(stdout, "<dir>", dir)))
+			}
+			if code == 0 {
+				Expect(s.Err.Contents()).To(BeEmpty())
+			} else {
+				Expect(string(s.Err.Contents())).To(ContainSubstring("taem.yaml does not exist"))
+			}
+			Expect(filepath.Join(dir, "taem.yaml")).NotTo(BeAnExistingFile())
+		},
+		Entry("version", []string{"version"}, 0, ""),
+		Entry("completion", []string{"completion", "zsh"}, 0, ""),
+		Entry("help", []string{"help"}, 0, ""),
+		Entry("config path prints the path anyway", []string{"config", "path"}, 1, "<dir>/taem.yaml"),
+		Entry("run", []string{"p", "--", "true"}, 1, ""),
 	)
 
 	It("still creates the default config when it is missing", func() {

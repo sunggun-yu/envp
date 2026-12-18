@@ -39,8 +39,11 @@ The file is chosen in this order:
   # open the config in your editor
   $EDITOR "$(envp config path)"`,
 		Args: cobra.NoArgs,
-		Run: func(cmd *cobra.Command, args []string) {
+		// print the path even when the file can't be used, since this is
+		// how to find out which file a stale ENVP_CONFIG points at
+		RunE: func(cmd *cobra.Command, args []string) error {
 			fmt.Fprintln(cmd.OutOrStdout(), configFile.Name())
+			return configFile.Err()
 		},
 	}
 }

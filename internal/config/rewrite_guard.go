@@ -35,6 +35,9 @@ func (e *NotRewritableError) Error() string {
 // anchors or aliases, comments, or top-level keys other than default and
 // profiles, since Save would drop them. an empty or missing file is rewritable.
 func (c *ConfigFile) CheckRewritable() error {
+	if c.err != nil {
+		return c.err
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 

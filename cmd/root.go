@@ -30,20 +30,20 @@ func init() {
 // in-process tests) must not see that value
 var envConfig = os.Getenv(config.EnvConfigKey)
 
-// initConfig initialize the config file
+// initConfig initialize the config file. a config that can't be loaded is
+// not an error here: the commands that read it report the error, and the ones
+// that don't (version, completion, config path) still run
 func initConfig() {
-	if err := loadConfig(); err != nil {
-		fmt.Fprintln(os.Stderr, "Error:", err)
-		os.Exit(1)
-	}
+	_ = loadConfig()
 }
 
 // loadConfig resolves the config path, loads the file and exports its path as
 // ENVP_CONFIG, so every process envp starts (value substitution, init-scripts,
 // the command, the start shell) and a nested envp read the same file. a
 // profile can still override ENVP_CONFIG, since its env is added after
-// os.Environ()
-func loadConfig() error {
+// os.Environ(). when the file can't be used, configFile reports the error on
+// every read and write
+func loadConfig() (err error) {
 	lookup := config.DefaultPathLookup(configFlag)
 	lookup.Default = configFileName
 	lookup.Getenv = func(k string) string {
@@ -53,6 +53,11 @@ func loadConfig() error {
 		return os.Getenv(k)
 	}
 	path := config.ResolvePath(lookup)
+	defer func() {
+		if err != nil {
+			configFile = config.UnavailableConfigFile(path, err)
+		}
+	}()
 
 	// a path the user typed must exist: creating it would turn a typo into an
 	// empty config. only the default location is still created, as in 1.x
