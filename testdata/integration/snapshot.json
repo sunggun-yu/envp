@@ -29,6 +29,25 @@
       ],
       "InitScript": "[]interface {}{map[string]interface {}{\"run\":\"aws sso login --profile ${SOURCE_PROFILE}\\n\"}}"
     },
+    "aws.nonprod": {
+      "Desc": "AWS nonprod (human SSO login)",
+      "Env": [
+        "AWS_PROFILE=nonprod",
+        "AWS_DEFAULT_REGION=us-east-1",
+        "AWS_SDK_LOAD_CONFIG=1"
+      ],
+      "InitScript": "[]interface {}{map[string]interface {}{\"run\":\"sso_profile=\\\"${SOURCE_PROFILE:-$AWS_PROFILE}\\\"\\nif ! aws sts get-caller-identity --profile \\\"$sso_profile\\\" \u003e/dev/null 2\u003e\u00261; then\\n  echo \\\"AWS SSO session for $sso_profile expired. Logging in...\\\" \u003e\u00262\\n  aws sso login --profile \\\"$sso_profile\\\" \u003e\u00262\\nfi\\n\"}}"
+    },
+    "aws.nonprod-provisioner": {
+      "Desc": "AWS nonprod as the provisioning role",
+      "Env": [
+        "SOURCE_PROFILE=nonprod",
+        "AWS_PROFILE=nonprod-eks-provisioning",
+        "AWS_DEFAULT_REGION=us-east-1",
+        "AWS_SDK_LOAD_CONFIG=1"
+      ],
+      "InitScript": "[]interface {}{map[string]interface {}{\"run\":\"sso_profile=\\\"${SOURCE_PROFILE:-$AWS_PROFILE}\\\"\\nif ! aws sts get-caller-identity --profile \\\"$sso_profile\\\" \u003e/dev/null 2\u003e\u00261; then\\n  echo \\\"AWS SSO session for $sso_profile expired. Logging in...\\\" \u003e\u00262\\n  aws sso login --profile \\\"$sso_profile\\\" \u003e\u00262\\nfi\\n\"}}"
+    },
     "aws.role-only": {
       "Desc": "role ARN, no init-script",
       "Env": [
@@ -77,6 +96,19 @@
         "DOCKER_HOST=ssh://user@192.0.2.10"
       ],
       "InitScript": "\u003cnil\u003e"
+    },
+    "eks.nonprod-app-cluster-3": {
+      "Desc": "EKS app-cluster-3 (nonprod)",
+      "Env": [
+        "SOURCE_PROFILE=nonprod",
+        "ACCOUNT_NAME=nonprod",
+        "CLUSTER_NAME=app-cluster-3",
+        "AWS_PROFILE=${SOURCE_PROFILE}-eks-provisioning",
+        "AWS_DEFAULT_REGION=us-east-2",
+        "AWS_SDK_LOAD_CONFIG=1",
+        "KUBECONFIG=~/.kube/eks-${ACCOUNT_NAME}-${CLUSTER_NAME}"
+      ],
+      "InitScript": "[]interface {}{map[string]interface {}{\"run\":\"sso_profile=\\\"${SOURCE_PROFILE:-$AWS_PROFILE}\\\"\\nif ! aws sts get-caller-identity --profile \\\"$sso_profile\\\" \u003e/dev/null 2\u003e\u00261; then\\n  echo \\\"AWS SSO session for $sso_profile expired. Logging in...\\\" \u003e\u00262\\n  aws sso login --profile \\\"$sso_profile\\\" \u003e\u00262\\nfi\\n\"}, map[string]interface {}{\"run\":\"aws eks update-kubeconfig \\\\\\n  --region ${AWS_DEFAULT_REGION} \\\\\\n  --name ${CLUSTER_NAME} \\\\\\n  --kubeconfig ${KUBECONFIG} \u003e/dev/null\\n\"}}"
     },
     "eks.nonprod.app-cluster-1": {
       "Desc": "eks app-cluster-1",

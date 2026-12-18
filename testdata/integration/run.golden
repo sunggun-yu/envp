@@ -67,6 +67,52 @@ SOURCE_PROFILE=lab
 ACCOUNT_NAME=<unset>
 --- stderr
 
+### aws.nonprod
+exit: 0
+--- stdout
+ENVP_PROFILE=aws.nonprod
+HTTPS_PROXY=<unset>
+NO_PROXY=<unset>
+KUBECONFIG=<unset>
+CLOUD_PROJECT=<unset>
+CLUSTER_NAME=<unset>
+EXTRA_ARGS=<unset>
+RANCHER_URL=<unset>
+DOCKER_HOST=<unset>
+A=<unset>
+B=<unset>
+AWS_PROFILE=nonprod
+AWS_DEFAULT_REGION=us-east-1
+AWS_SDK_LOAD_CONFIG=1
+AWS_ROLE_ARN=<unset>
+SOURCE_PROFILE=<unset>
+ACCOUNT_NAME=<unset>
+--- stderr
+AWS SSO session for nonprod expired. Logging in...
+aws sso login: profile=nonprod (AWS_PROFILE=nonprod)
+
+### aws.nonprod-provisioner
+exit: 0
+--- stdout
+ENVP_PROFILE=aws.nonprod-provisioner
+HTTPS_PROXY=<unset>
+NO_PROXY=<unset>
+KUBECONFIG=<unset>
+CLOUD_PROJECT=<unset>
+CLUSTER_NAME=<unset>
+EXTRA_ARGS=<unset>
+RANCHER_URL=<unset>
+DOCKER_HOST=<unset>
+A=<unset>
+B=<unset>
+AWS_PROFILE=nonprod-eks-provisioning
+AWS_DEFAULT_REGION=us-east-1
+AWS_SDK_LOAD_CONFIG=1
+AWS_ROLE_ARN=<unset>
+SOURCE_PROFILE=nonprod
+ACCOUNT_NAME=<unset>
+--- stderr
+
 ### aws.role-only
 exit: 0
 --- stdout
@@ -192,6 +238,29 @@ AWS_SDK_LOAD_CONFIG=<unset>
 AWS_ROLE_ARN=<unset>
 SOURCE_PROFILE=<unset>
 ACCOUNT_NAME=<unset>
+--- stderr
+
+### eks.nonprod-app-cluster-3
+exit: 0
+--- stdout
+ENVP_PROFILE=eks.nonprod-app-cluster-3
+HTTPS_PROXY=<unset>
+NO_PROXY=<unset>
+KUBECONFIG=$HOME/.kube/eks-nonprod-app-cluster-3
+CLOUD_PROJECT=<unset>
+CLUSTER_NAME=app-cluster-3
+EXTRA_ARGS=<unset>
+RANCHER_URL=<unset>
+DOCKER_HOST=<unset>
+A=<unset>
+B=<unset>
+AWS_PROFILE=nonprod-eks-provisioning
+AWS_DEFAULT_REGION=us-east-2
+AWS_SDK_LOAD_CONFIG=1
+AWS_ROLE_ARN=<unset>
+SOURCE_PROFILE=nonprod
+ACCOUNT_NAME=nonprod
+kubeconfig file: cluster=app-cluster-3 region=us-east-2 profile=nonprod-eks-provisioning
 --- stderr
 
 ### eks.nonprod.app-cluster-1

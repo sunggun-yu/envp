@@ -60,6 +60,17 @@ commons-onprem-sandbox:
     login: &commons-onprem-sandbox-env-init-login |
       echo "sandbox login"
 
+# shared AWS login: runs `aws sso login` only when the SSO session has
+# expired, and writes everything to stderr so stdout can be piped
+commons-aws:
+  env-init:
+    login-sso: &commons-aws-env-init-login-sso |
+      sso_profile="${SOURCE_PROFILE:-$AWS_PROFILE}"
+      if ! aws sts get-caller-identity --profile "$sso_profile" >/dev/null 2>&1; then
+        echo "AWS SSO session for $sso_profile expired. Logging in..." >&2
+        aws sso login --profile "$sso_profile" >&2
+      fi
+
 profiles:
   cloud:
     desc: cloud clusters
@@ -185,6 +196,33 @@ profiles:
         value: us-east-1
       - name: AWS_SDK_LOAD_CONFIG
         value: "true"
+    # the current pattern: the shared login-sso anchor, and a provisioner
+    # role whose SSO session comes from SOURCE_PROFILE
+    nonprod:
+      desc: AWS nonprod (human SSO login)
+      env:
+        - name: AWS_PROFILE
+          value: nonprod
+        - name: AWS_DEFAULT_REGION
+          value: us-east-1
+        - name: AWS_SDK_LOAD_CONFIG
+          value: "1"
+      init-script:
+        - run: *commons-aws-env-init-login-sso
+
+    nonprod-provisioner:
+      desc: AWS nonprod as the provisioning role
+      env:
+        - name: SOURCE_PROFILE
+          value: "nonprod"
+        - name: AWS_PROFILE
+          value: nonprod-eks-provisioning
+        - name: AWS_DEFAULT_REGION
+          value: us-east-1
+        - name: AWS_SDK_LOAD_CONFIG
+          value: "1"
+      init-script:
+        - run: *commons-aws-env-init-login-sso
   # EKS clusters: values refer to env vars defined earlier in the same profile,
   # KUBECONFIG starts with ~ and uses ${...}, and the init-script runs two
   # commands, one with line continuations
@@ -239,6 +277,32 @@ profiles:
                 --region us-east-1 \
                 --name ${CLUSTER_NAME} \
                 --kubeconfig ${KUBECONFIG}
+    # the current pattern: flat eks.<account>-<cluster> names, the shared
+    # login-sso anchor, and update-kubeconfig output sent to /dev/null
+    nonprod-app-cluster-3:
+      desc: EKS app-cluster-3 (nonprod)
+      env:
+        - name: SOURCE_PROFILE
+          value: "nonprod"
+        - name: ACCOUNT_NAME
+          value: "nonprod"
+        - name: CLUSTER_NAME
+          value: "app-cluster-3"
+        - name: AWS_PROFILE
+          value: ${SOURCE_PROFILE}-eks-provisioning
+        - name: AWS_DEFAULT_REGION
+          value: us-east-2
+        - name: AWS_SDK_LOAD_CONFIG
+          value: "1"
+        - name: KUBECONFIG
+          value: ~/.kube/eks-${ACCOUNT_NAME}-${CLUSTER_NAME}
+      init-script:
+        - run: *commons-aws-env-init-login-sso
+        - run: |
+            aws eks update-kubeconfig \
+              --region ${AWS_DEFAULT_REGION} \
+              --name ${CLUSTER_NAME} \
+              --kubeconfig ${KUBECONFIG} >/dev/null
   # profiles without anchors
   docker:
     desc: remote docker host

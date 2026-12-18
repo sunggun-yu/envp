@@ -46,7 +46,7 @@ func TestIntegrationConfigSnapshot(t *testing.T) {
 		assert.Equal(t, []string{
 			"YAML anchors and aliases",
 			"comments",
-			"top-level keys commons-cloud, commons-onprem, commons-onprem-sandbox",
+			"top-level keys commons-aws, commons-cloud, commons-onprem, commons-onprem-sandbox",
 		}, nre.Reasons)
 	}
 

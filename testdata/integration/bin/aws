@@ -1,10 +1,24 @@
 #!/bin/sh
-# fake aws CLI for the integration test. it echoes what it was asked to do and
-# writes the kubeconfig file that `aws eks update-kubeconfig` would write.
+# fake aws CLI for the integration test. it echoes what it was asked to do,
+# keeps SSO sessions as files under $HOME/.aws/sso, and writes the kubeconfig
+# file that `aws eks update-kubeconfig` would write.
 case "$1 $2" in
   "sso login")
     # aws sso login --profile <profile>
+    # starts an SSO session for the profile: later sts calls succeed
+    mkdir -p "$HOME/.aws/sso"
+    touch "$HOME/.aws/sso/$4"
     echo "aws sso login: profile=$4 (AWS_PROFILE=$AWS_PROFILE)"
+    ;;
+  "sts get-caller-identity")
+    # aws sts get-caller-identity [--profile <profile>]
+    # succeeds only while the profile has an SSO session
+    profile=${4:-$AWS_PROFILE}
+    if [ ! -f "$HOME/.aws/sso/$profile" ]; then
+      echo "Error when retrieving token from sso: Token has expired and refresh failed" >&2
+      exit 255
+    fi
+    printf '{"Account": "123456789012", "Arn": "arn:aws:sts::123456789012:assumed-role/%s/test"}\n' "$profile"
     ;;
   "eks update-kubeconfig")
     # aws eks update-kubeconfig --region <region> --name <name> --kubeconfig <file>
