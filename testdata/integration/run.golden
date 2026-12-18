@@ -382,6 +382,28 @@ SOURCE_PROFILE=<unset>
 ACCOUNT_NAME=<unset>
 --- stderr
 
+### scalars.unquoted
+exit: 0
+--- stdout
+ENVP_PROFILE=scalars.unquoted
+HTTPS_PROXY=<unset>
+NO_PROXY=<unset>
+KUBECONFIG=<unset>
+CLOUD_PROJECT=<unset>
+CLUSTER_NAME=<unset>
+EXTRA_ARGS=<unset>
+RANCHER_URL=<unset>
+DOCKER_HOST=<unset>
+A=<unset>
+B=<unset>
+AWS_PROFILE=<unset>
+AWS_DEFAULT_REGION=<unset>
+AWS_SDK_LOAD_CONFIG=<unset>
+AWS_ROLE_ARN=<unset>
+SOURCE_PROFILE=<unset>
+ACCOUNT_NAME=<unset>
+--- stderr
+
 ### single-init
 exit: 0
 --- stdout

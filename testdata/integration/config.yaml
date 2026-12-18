@@ -62,6 +62,10 @@ commons-onprem-sandbox:
 
 # shared AWS login: runs `aws sso login` only when the SSO session has
 # expired, and writes everything to stderr so stdout can be piped
+commons-scalars:
+  version: &commons-scalars-version
+    name: CHART_VERSION
+    value: 1.30
 commons-aws:
   env-init:
     login-sso: &commons-aws-env-init-login-sso |
@@ -321,3 +325,32 @@ profiles:
       env:
         - name: B
           value: b
+  scalars:
+    desc: 2.0
+    unquoted:
+      desc: unquoted numbers and booleans keep the text as written
+      env:
+        - { name: VER, value: 1.30 }
+        - { name: ONE, value: 1.0 }
+        - { name: HALF, value: .5 }
+        - { name: OCT, value: 0755 }
+        - { name: OCT_O, value: 0o17 }
+        - { name: HEX, value: 0x1F }
+        - { name: EXP, value: 1e3 }
+        - { name: UNDERSCORE, value: 1_000 }
+        - { name: PLUS, value: +1 }
+        - { name: NEG_ZERO, value: -0 }
+        - { name: BIG, value: 12345678901234567890 }
+        - { name: BOOL, value: true }
+        - { name: BOOL_TITLE, value: True }
+        - { name: YES, value: yes }
+        - { name: OFF, value: off }
+        - { name: DATE, value: 2026-12-18 }
+        - { name: TIME, value: 12:30:00 }
+        - { name: NUL, value: null }
+        - { name: TILDE, value: ~ }
+        - { name: QUOTED, value: "1.30" }
+        - { name: TRUE, value: x }
+        - { name: 123, value: y }
+        - <<: *commons-scalars-version
+        - *commons-scalars-version
