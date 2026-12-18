@@ -8,9 +8,8 @@ import (
 	"sync"
 	"testing"
 
-	. "github.com/onsi/ginkgo/v2"
-	. "github.com/onsi/gomega"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // perform test within single process but multi thread operation
@@ -96,13 +95,10 @@ func TestInitConfig(t *testing.T) {
 }
 
 func TestRead(t *testing.T) {
-	// assert
-	assert := assert.New(t)
-	testFile := fmt.Sprintf("%v", GinkgoRandomSeed())
-	defer os.Remove(testFile) // remove file after testing
-
-	t.Run("when create empty ConfigFile instance directly", func(t *testing.T) {
-		cf, _ := NewConfigFile(testFile)
+	t.Run("when the config file is not valid yaml for the config", func(t *testing.T) {
+		testFile := filepath.Join(t.TempDir(), "config.yaml")
+		cf, err := NewConfigFile(testFile)
+		require.NoError(t, err)
 
 		// inject wrong format of yaml data into file
 		wrongData := `default: {}
@@ -110,93 +106,88 @@ func TestRead(t *testing.T) {
       - wrong
       - 1
 		`
-		os.WriteFile(testFile, []byte(wrongData), 0600)
+		require.NoError(t, os.WriteFile(testFile, []byte(wrongData), 0o600))
 
 		cf.config = nil
-		_, err := cf.Read()
-		assert.Error(err, "should occur error when have wrong format of config file")
+		_, err = cf.Read()
+		assert.Error(t, err, "should occur error when have wrong format of config file")
 	})
 }
 
 func TestWrite(t *testing.T) {
-	// assert
-	assert := assert.New(t)
-
 	t.Run("when write without read - nil config", func(t *testing.T) {
-		testFile := fmt.Sprintf("%v", GinkgoRandomSeed())
-		defer os.Remove(testFile) // remove file after testing
-		cf, _ := NewConfigFile(testFile)
-		err := cf.Save()
-		assert.Error(err, "should occur error when have wrong format of config file")
+		cf, err := NewConfigFile(filepath.Join(t.TempDir(), "config.yaml"))
+		require.NoError(t, err)
+		assert.Error(t, cf.Save(), "save should fail before the config is read")
 	})
 
 	t.Run("when have no permission on config file", func(t *testing.T) {
-		testFile := fmt.Sprintf("%v", GinkgoRandomSeed())
-		defer os.Remove(testFile) // remove file after testing
-		cf, _ := NewConfigFile(testFile)
-		cf.Read()
+		testFile := filepath.Join(t.TempDir(), "config.yaml")
+		cf, err := NewConfigFile(testFile)
+		require.NoError(t, err)
+		_, err = cf.Read()
+		require.NoError(t, err)
 		// make it read-only
-		os.Chmod(testFile, 0400)
-		err := cf.Save()
-		assert.Error(err, "should occur error when have wrong format of config file")
+		require.NoError(t, os.Chmod(testFile, 0o400))
+		assert.Error(t, cf.Save(), "save should fail on a read-only file")
 	})
 }
 
-// ---------------------------------------------------------------------------
-// Ginkgo test suite
-// ---------------------------------------------------------------------------
-var _ = Describe("NewConfigFile", func() {
-	When("set existing directory as config file", func() {
-		testFile := fmt.Sprintf("/tmp/%v/%v", GinkgoRandomSeed(), GinkgoRandomSeed())
-		testDir := filepath.Dir(testFile)
-		os.Create(testDir)
-		defer os.Remove(testFile) // remove file after testing
-
-		It("should return error", func() {
-			_, err := NewConfigFile(testFile)
-			Expect(err).To(HaveOccurred())
+func TestNewConfigFile(t *testing.T) {
+	tests := []struct {
+		name    string
+		setup   func(t *testing.T) string // returns the config file path
+		wantErr bool
+	}{
+		{
+			name: "creates a missing file and its directory",
+			setup: func(t *testing.T) string {
+				return filepath.Join(t.TempDir(), "a", "b", "config.yaml")
+			},
+		},
+		{
+			name: "a file where the directory should be",
+			setup: func(t *testing.T) string {
+				dir := filepath.Join(t.TempDir(), "not-a-dir")
+				require.NoError(t, os.WriteFile(dir, nil, 0o600))
+				return filepath.Join(dir, "config.yaml")
+			},
+			wantErr: true,
+		},
+		{
+			name: "HOME is not set",
+			setup: func(t *testing.T) string {
+				t.Setenv("HOME", "")
+				return "$HOME/envp/config.yaml"
+			},
+			wantErr: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			path := tt.setup(t)
+			cf, err := NewConfigFile(path)
+			if tt.wantErr {
+				assert.Error(t, err)
+				return
+			}
+			require.NoError(t, err)
+			assert.NotNil(t, cf)
+			assert.FileExists(t, path)
 		})
-	})
+	}
+}
 
-	When("error occurred getting $HOME", func() {
-		// backup original home path to set it back after test
-		var originalHome string
-		originalHome, _ = os.UserHomeDir()
-		testFile := fmt.Sprintf("$HOME/%v/%v.yaml", GinkgoRandomSeed(), GinkgoRandomSeed())
-		defer os.Remove(testFile) // remove file after testing
+func TestNewConfigFileKeepsExistingContent(t *testing.T) {
+	original, err := os.ReadFile("../../testdata/config.yaml")
+	require.NoError(t, err)
+	testFile := filepath.Join(t.TempDir(), "config.yaml")
+	require.NoError(t, os.WriteFile(testFile, original, 0o600))
 
-		JustBeforeEach(func() {
-			// make env Home empty to make error
-			os.Setenv("HOME", "")
-		})
+	_, err = NewConfigFile(testFile)
+	require.NoError(t, err)
 
-		It("should return error", func() {
-			_, err := NewConfigFile(testFile)
-			Expect(err).To(HaveOccurred())
-		})
-
-		JustAfterEach(func() {
-			// revert HOME to original
-			os.Setenv("HOME", originalHome)
-		})
-	})
-
-	When("config file is already existing", func() {
-		testFile := "../../testdata/config.yaml"
-
-		// copy test config file
-		original, _ := os.ReadFile("../../testdata/config.yaml")
-
-		_, err := NewConfigFile(testFile)
-
-		It("should not return error", func() {
-			Expect(err).NotTo(HaveOccurred())
-		})
-
-		It("should not change existing config content", func() {
-			actual, err := os.ReadFile(testFile)
-			Expect(err).NotTo(HaveOccurred())
-			Expect(actual).To(Equal(original))
-		})
-	})
-})
+	actual, err := os.ReadFile(testFile)
+	require.NoError(t, err)
+	assert.Equal(t, original, actual)
+}
