@@ -126,6 +126,36 @@ var _ = Describe("envp binary", Ordered, func() {
 		Entry("profiles with no value", "profiles:\n", ""),
 	)
 
+	DescribeTable("add leaves the default as it was",
+		func(src string, wantDefault string) {
+			h := GinkgoT().TempDir()
+			cfg := filepath.Join(h, "config.yaml")
+			Expect(os.WriteFile(cfg, []byte(src), 0o600)).To(Succeed())
+			run := func(args ...string) *gexec.Session {
+				c := exec.Command(binPath, append([]string{"--config", cfg}, args...)...)
+				c.Env = append(os.Environ(), "ENVP_CONFIG=", "XDG_CONFIG_HOME=", "HOME="+h, "NO_COLOR=1")
+				session, err := gexec.Start(c, GinkgoWriter, GinkgoWriter)
+				Expect(err).NotTo(HaveOccurred())
+				Eventually(session).Should(gexec.Exit())
+				return session
+			}
+			Expect(run("add", "b", "-e", "Y=y").ExitCode()).To(Equal(0))
+
+			b, err := os.ReadFile(cfg)
+			Expect(err).NotTo(HaveOccurred())
+			if wantDefault == "" {
+				Expect(string(b)).NotTo(ContainSubstring("default"))
+				Expect(string(run("list").Out.Contents())).NotTo(ContainSubstring("*"))
+			} else {
+				Expect(string(b)).To(ContainSubstring("default: " + wantDefault + "\n"))
+			}
+			Expect(run("b", "--", "true").ExitCode()).To(Equal(0))
+		},
+		Entry("empty file", "", ""),
+		Entry("no default", "profiles:\n  a:\n    desc: a\n", ""),
+		Entry("existing default", "default: a\nprofiles:\n  a:\n    desc: a\n", "a"),
+	)
+
 	It("passes unquoted numbers and booleans through as written", func() {
 		h := GinkgoT().TempDir()
 		d := filepath.Join(h, ".config", "envp")

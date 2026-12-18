@@ -7,7 +7,7 @@ import (
 // Config is struct that represents configuration of config file
 type Config struct {
 	mu       *sync.RWMutex
-	Default  string    `mapstructure:"default" yaml:"default"`
+	Default  string    `mapstructure:"default" yaml:"default,omitempty"`
 	Profiles *Profiles `mapstructure:"profiles" yaml:"profiles"`
 }
 
