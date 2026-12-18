@@ -87,11 +87,11 @@ Option B is the preferred direction as of 2026-12-18. The rest of this ADR assum
 - **Order.** Profiles apply left to right on the command line. Within one profile, its `use:` entries apply first, in the order they are listed, and the profile's own fields apply last.
 - **env.** Variables merge by name, and the last value wins.
 - **Removing variables.** `unset:` removes variables set by something earlier in the chain, for example session tokens in an agent overlay.
-- **Init-scripts.** All env is merged and resolved before any init-script runs. Scripts then run in merge order.
+- **Init-scripts.** All env is merged and resolved before any init-script runs. Scripts then run in merge order. This rule is under review: see open question 9.
 - **Runs as written.** envp doesn't deduplicate. If a profile is reached more than once, for example because `a` and `b` both use `gke.defaults`, it is applied each time, and its init-scripts run each time. Whether to repeat a base is the user's call, and init-scripts should be safe to rerun, as the `gcloud auth print-access-token || gcloud auth login` pattern already is.
 - **desc.** A profile's description is never inherited.
 - **Checks.** `validate` reports `use:` cycles, missing targets, and chains or nesting deeper than the limit.
-- **Tracing.** `show --resolve` reports which profile each variable came from.
+- **Tracing.** `show --resolve` reports which profile each variable came from. Because chains run as written, a repeated base re-applies its env too: if `a` uses `gke.defaults` and overrides `REGION`, and `b` uses `gke.defaults` without overriding it, `envp a b` ends with the default `REGION`. `show --resolve` should make that visible.
 - **ENVP_PROFILE.** It shows the chain as `a + b`. Starting envp inside an envp shell still appends with `>`.
 
 ## Open questions
@@ -103,7 +103,34 @@ Option B is the preferred direction as of 2026-12-18. The rest of this ADR assum
 5. **Depth limit.** How deep can nesting go (for example 3 levels), and how long can a `use:` chain get (for example 5)?
 6. **Relative names.** Can `use:` refer to a sibling by a relative name (`use: defaults` inside `gke`), or always by the full dotted name?
 7. **Dropping a script.** Should a profile be able to skip an init-script it gets through `use:`, or is a smaller helper profile the answer?
-8. **Release.** Does this land in 2.0.0 together with command-line chaining, or does chaining ship first and `use:` in 2.1?
+8. **Release.** Does this land in 2.0.0 together with command-line chaining, or does chaining ship first and `use:` in 2.1? The review suggests shipping them together, because their merge rules interact (question 9).
+
+### From the 2026-12-18 review
+
+9. **Chaining profiles of the same shape.** `eks.*` and `gke.*` both set `CLUSTER_NAME` and `KUBECONFIG`, and both init-scripts read them. If all env is merged before any script runs, `envp eks.x gke.y` runs the EKS login with the GKE cluster's values. Options:
+    - (a) Keep the rule. Chaining only works for profiles whose variable names don't overlap, and `validate` warns when a later profile overrides a variable an earlier profile's script reads.
+    - (b) Each profile named on the command line, together with everything it pulls in with `use:`, is one unit. Each unit's scripts run with the env built up to and including that unit, and the command gets the final env. This means `envp a b` and `b: {use: a}` are no longer the same: in the chain, `a`'s scripts don't see `b`'s values.
+
+    Either way, the command sees one `KUBECONFIG`, the last one. Having both clusters' contexts would need more, such as appending to path-list variables, and can wait.
+10. **Late binding.** A base like `gke.defaults` holds derived values (`KUBECONFIG: ~/.kube/gke-${PROJECT_ID}-${CLUSTER_NAME}`) that refer to variables only the child sets. That needs:
+    - merging the unresolved values first, then resolving
+    - resolving by dependency between variables, not by list order, with a cycle as an error
+    - a reference to a variable nothing sets reported by `validate` (and a warning or error at run time, not an empty string)
+    - `$(...)` resolving after the plain variables it uses
+
+    Today's resolver handles one step ahead and silently gives an empty string for two.
+11. **Making the overlay stick for agents.** An agent types its own chain, so it can leave `agent.readonly` off, and `unset:` can't undo files an init-script already wrote. Proposal:
+    - `ENVP_OVERLAY=agent.readonly`, set once by the agent harness, appends those profiles to every chain.
+    - An optional `require-overlay: true` on a profile such as `eks.prod` refuses to run it without one.
+
+    The documented way to restrict is a different identity (`AWS_PROFILE` for a read-only role), with `unset:` for cleanup. None of this is a security boundary, but it makes the restriction opt-out instead of opt-in. Should this go into #208?
+12. **Helper profile marker (refines question 4).** `gke.defaults` can't resolve on its own, so a field (`abstract: true` or `hidden: true`) is safer than a leading `_`, which existing names may already use. With the marker, `validate` skips its unresolved-reference check, running it alone fails clearly, and `list` hides it unless `--all` is given.
+13. **1.x reading a 2.0 file.** 1.x treats `use: gke.defaults` as a child profile and fails with an unclear error. Options:
+    - Add a top-level `version: 2`, required for 2.0-only fields.
+    - Ship a 1.x patch before 2.0 that fails with "this config needs envp 2.x".
+    - Have 2.0 ignore `default:` with a warning.
+
+Review suggestions for earlier questions: 2, accept both string and list; 3, yes, warn; 5, nesting 3 or 4 and `use:` chains 5 (the real config has 8 of 147 profiles at depth 3); 6, full dotted names only, so they can be found with `grep`; 7, no, use a smaller helper profile.
 
 ## Decision
 
