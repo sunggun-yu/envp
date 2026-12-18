@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.8.0](https://github.com/sunggun-yu/envp/compare/v1.7.1...v1.8.0) (2026-12-18)
+
+
+### Features
+
+* add a JSON Schema for the config file ([#213](https://github.com/sunggun-yu/envp/issues/213)) ([5649de7](https://github.com/sunggun-yu/envp/commit/5649de7ae653019e0224cbda1234064ae3f9cb46))
+* **cmd:** select the config with --config and ENVP_CONFIG ([#209](https://github.com/sunggun-yu/envp/issues/209)) ([cc810f3](https://github.com/sunggun-yu/envp/commit/cc810f3e75fcb53be137a2d487e371eff094b2f3))
+
 ## [1.7.1](https://github.com/sunggun-yu/envp/compare/v1.7.0...v1.7.1) (2026-12-18)
 
 
