@@ -211,7 +211,8 @@ func findProfileByDotNotationKey(keys []string, profiles *Profiles) *Profile {
 	current := *profiles
 	var profile *Profile
 	for _, k := range keys {
-		if p, ok := current[k]; ok {
+		// an entry written as `name:` with no value decodes to nil
+		if p, ok := current[k]; ok && p != nil {
 			current = p.Profiles
 			profile = p
 		} else {
@@ -225,6 +226,10 @@ func findProfileByDotNotationKey(keys []string, profiles *Profiles) *Profile {
 // Do DFS to build viper keys for profiles
 func listProfileKeys(key string, profiles Profiles, arr *[]string) *[]string {
 	for k, v := range profiles {
+		// an entry written as `name:` with no value decodes to nil
+		if v == nil {
+			continue
+		}
 		var s string
 		if key == "" {
 			s = k

@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"testing"
+	"time"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -9,6 +10,9 @@ import (
 
 func TestCmd(t *testing.T) {
 	RegisterFailHandler(Fail)
+	// specs wait for real envp processes. the default of 1s is too short
+	// under -race on a busy CI runner
+	SetDefaultEventuallyTimeout(30 * time.Second)
 	RunSpecs(t, "Cmd Suite")
 }
 

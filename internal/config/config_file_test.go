@@ -12,69 +12,60 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// perform test within single process but multi thread operation
+// TestConfigFile runs ConfigFile and Config operations from many goroutines.
+// each read-modify-save is one unit, as in the CLI, so the test serializes
+// those units; readers run at the same time without that lock. run it with
+// -race: it checks that the operations themselves don't race
 func TestConfigFile(t *testing.T) {
+	testFile := filepath.Join(t.TempDir(), "config.yaml")
 
-	// assert
-	assert := assert.New(t)
-
-	testFile := "./testdata/multi-thread-test.yaml"
-	defer os.Remove(testFile) // remove file after testing
-
-	// when create ConfigFile by NewConfigFile
 	cf, err := NewConfigFile(testFile)
-	assert.NoError(err, "error should not occurred")
-	assert.NotNil(cf, "it should not be nil")
+	require.NoError(t, err)
+	require.NotNil(t, cf)
 
-	// when perform read/write config concurrently
-	cases := 100
-	var wg sync.WaitGroup
+	const cases = 100
+	var (
+		wg     sync.WaitGroup
+		update sync.Mutex // one read-modify-save at a time
+	)
 	for i := 1; i <= cases; i++ {
-		wg.Add(1)
-		// add profile as much as number of cases concurrently
+		wg.Add(2)
+		// writer: read, add a profile, save
 		go func(n int) {
+			defer wg.Done()
+			update.Lock()
+			defer update.Unlock()
+
 			c, err := cf.Read()
-
-			assert.NoError(err, "error should not occurred on read operation")
-
-			c.SetDefault(strconv.Itoa(n)) // it may not guarantee the order
-			c.SetProfile(fmt.Sprintf("hello.world-%v", n), Profile{
+			assert.NoError(t, err, "read")
+			c.SetDefault(strconv.Itoa(n))
+			assert.NoError(t, c.SetProfile(fmt.Sprintf("hello.world-%v", n), Profile{
 				Desc: strconv.Itoa(n),
-				Env: Envs{
-					{Name: "VAR", Value: strconv.Itoa(n)},
-				},
-			})
-			// when perform right after update config
-			err = cf.Save()
-			assert.NoError(err, "error should not occurred on save")
-			wg.Done()
+				Env:  Envs{{Name: "VAR", Value: strconv.Itoa(n)}},
+			}))
+			assert.NoError(t, cf.Save(), "save")
 		}(i)
+		// reader: runs alongside the writers
+		go func() {
+			defer wg.Done()
+			c, err := cf.Read()
+			assert.NoError(t, err, "read")
+			_ = c.ProfileNames()
+			_, _ = c.Profile("hello.world-1")
+		}()
 	}
 	wg.Wait()
 
-	// when read after save the config file
 	c, err := cf.Read()
-	assert.NoError(err, "error should not occurred on read after save config")
+	require.NoError(t, err)
+	assert.Len(t, c.ProfileNames(), cases, "every saved profile is in the file")
 
-	// when validate the saved result
-	ps := c.ProfileNames()
-	assert.Equal(cases, len(ps), "saved profile should match with number of cases")
+	require.NoError(t, c.DeleteProfile("hello.world-2"))
+	require.NoError(t, cf.Save())
 
-	// when delete profile
-	err = c.DeleteProfile("hello.world-2")
-	assert.NoError(err, "error should not occurred on delete")
-
-	// when perform after update config
-	err = cf.Save()
-	assert.NoError(err, "error should not occurred on save")
-
-	// when read after save the config file
 	c, err = cf.Read()
-	assert.NoError(err, "error should not occurred on read after save config")
-
-	// when validate the saved result
-	ps = c.ProfileNames()
-	assert.Equal(cases-1, len(ps), "saved profile should match with number of cases")
+	require.NoError(t, err)
+	assert.Len(t, c.ProfileNames(), cases-1, "the deleted profile is gone")
 }
 
 func TestInitConfig(t *testing.T) {

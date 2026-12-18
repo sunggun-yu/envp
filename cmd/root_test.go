@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"os"
+	"path/filepath"
 	"testing"
 
 	. "github.com/onsi/ginkgo/v2"
@@ -19,66 +20,55 @@ func TestInitConfig(t *testing.T) {
 }
 
 func TestExecute(t *testing.T) {
-	defer func() {
-		if r := recover(); r != nil {
-			assert.Contains(t, r, "Exit(0)")
-		}
-	}()
+	var stdout, stderr bytes.Buffer
+	rootCmd.SetOut(&stdout)
+	rootCmd.SetErr(&stderr)
+	rootCmd.SetArgs([]string{"version"})
+	t.Cleanup(func() {
+		rootCmd.SetOut(nil)
+		rootCmd.SetErr(nil)
+		rootCmd.SetArgs(nil)
+	})
+
+	// Execute calls os.Exit only for a non-zero code, so a successful
+	// command returns here
 	Execute()
+	assert.NotEmpty(t, stdout.String())
+	assert.Empty(t, stderr.String())
 }
 
 var _ = Describe("Root command with empty args", Ordered, func() {
 
-	var stdout, stderr bytes.Buffer
-	testDir := "/tmp/envp/test"
+	var (
+		stdout, stderr bytes.Buffer
+		err            error
+	)
 
 	BeforeAll(func() {
-		configFileName = testDir
+		configFileName = filepath.Join(GinkgoT().TempDir(), "config.yaml")
 		rootCmd.SetOut(&stdout)
 		rootCmd.SetErr(&stderr)
 		// this is condition for test case
 		rootCmd.SetArgs([]string{})
-	})
-
-	It("should exit 0", func() {
-		defer func() {
-			if r := recover(); r != nil {
-				Expect(r).To(ContainSubstring("Exit(0)"))
-			}
-		}()
-		// this should exit 0. so, evaluate expectation in recover
-		rootCmd.Execute()
+		err = rootCmd.Execute()
+		DeferCleanup(func() {
+			rootCmd.SetOut(nil)
+			rootCmd.SetErr(nil)
+			rootCmd.SetArgs(nil)
+		})
 	})
 
 	It("should not error", func() {
-		defer func() {
-			if r := recover(); r != nil {
-				err := stderr.String()
-				Expect(err).To(BeEmpty())
-			}
-		}()
-		// this should exit 0. so, evaluate expectation in recover
-		rootCmd.Execute()
+		Expect(err).NotTo(HaveOccurred())
+		Expect(stderr.String()).To(BeEmpty())
 	})
 
 	It("should print out the help", func() {
-		defer func() {
-			if r := recover(); r != nil {
-				out := stdout.String()
-				Expect(out).To(ContainSubstring("Usage:"))
-				Expect(out).To(ContainSubstring("Examples:"))
-				Expect(out).To(ContainSubstring("Available Commands:"))
-				Expect(out).To(ContainSubstring("Flags:"))
-			}
-		}()
-		// this should exit 0. so, evaluate expectation in recover
-		rootCmd.Execute()
-	})
-
-	AfterAll(func() {
-		DeferCleanup(func() {
-			os.Remove(testDir)
-		})
+		out := stdout.String()
+		Expect(out).To(ContainSubstring("Usage:"))
+		Expect(out).To(ContainSubstring("Examples:"))
+		Expect(out).To(ContainSubstring("Available Commands:"))
+		Expect(out).To(ContainSubstring("Flags:"))
 	})
 })
 
@@ -111,9 +101,9 @@ var _ = Describe("Root Command", func() {
 		cmd.SetErr(&stderr)   // set stderr
 
 		// prepare test config file before each test
-		testConfigFile = fmt.Sprintf("/tmp/root-%v.yaml", GinkgoRandomSeed()) // set random config file
-		configFileName = testConfigFile                                       // set random config file as configFileName. so initConfig will initiate config
-		copy = true                                                           // copy valid test config file as default
+		testConfigFile = filepath.Join(GinkgoT().TempDir(), "config.yaml") // removed after each spec
+		configFileName = testConfigFile                                    // set random config file as configFileName. so initConfig will initiate config
+		copy = true                                                        // copy valid test config file as default
 
 		// delete test config file
 		DeferCleanup(func() {

@@ -111,22 +111,17 @@ func rootCommand(sh *shell.ShellCommand) *cobra.Command {
 		SilenceErrors:     true, // errors are printed by Execute, which also sets the exit code
 		Example:           cmdExampleRoot(),
 		ValidArgsFunction: validArgsProfileList,
-		Args: cobra.MatchAll(
-			func(cmd *cobra.Command, args []string) error {
-				if len(args) == 0 {
-					cmd.Help()
-					os.Exit(0)
-				}
-				return nil
-			},
-			func(cmd *cobra.Command, args []string) error {
-				if len(args) > 0 && cmd.ArgsLenAtDash() < 0 {
-					return fmt.Errorf("command should start after --")
-				}
-				return nil
-			},
-		),
+		Args: func(cmd *cobra.Command, args []string) error {
+			if len(args) > 0 && cmd.ArgsLenAtDash() < 0 {
+				return fmt.Errorf("command should start after --")
+			}
+			return nil
+		},
 		RunE: func(cmd *cobra.Command, args []string) error {
+			// no profile and no command: show the help and exit 0
+			if len(args) == 0 {
+				return cmd.Help()
+			}
 
 			var cfg *config.Config
 			var profile *config.NamedProfile

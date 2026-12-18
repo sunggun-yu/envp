@@ -92,12 +92,14 @@ func (c *ConfigFile) Read() (*Config, error) {
 	// yet are kept, as with gopkg.in/yaml.v3
 	if c.config == nil {
 		c.config = &Config{}
+		// share the file's mutex, so Config methods and file operations
+		// never run at the same time. set it only once: replacing it while
+		// another goroutine uses the Config is a data race
+		c.config.SetMutex(&c.mu)
 	}
 	if err := yaml.Unmarshal(b, c.config); err != nil {
 		return nil, err
 	}
-	// set mutex to Config to synchronize object along with file operation
-	c.config.SetMutex(&c.mu)
 	return c.config, nil
 }
 
