@@ -15,7 +15,8 @@ import (
 
 var (
 	configFile     *config.ConfigFile                     // ConfigFile instance that is shared across the sub-commands
-	configFileName = "$HOME/.config/envp/config.yaml"     // config file path
+	configFileName string                                 // fallback config path; empty means the XDG and ~/.config lookup
+	configFlag     string                                 // value of the global --config flag
 	rootCmd        = rootCommand(shell.NewShellCommand()) // root command with default setup of shell command
 )
 
@@ -24,14 +25,57 @@ func init() {
 	cobra.OnInitialize(initConfig)
 }
 
-// initConfig initialize the config file
+// envConfig is ENVP_CONFIG as envp was started with. initConfig sets the
+// variable for child processes, so later reads of it in the same process (the
+// in-process tests) must not see that value
+var envConfig = os.Getenv(config.EnvConfigKey)
+
+// initConfig initialize the config file. a config that can't be loaded is
+// not an error here: the commands that read it report the error, and the ones
+// that don't (version, completion, config path) still run
 func initConfig() {
-	if cfg, err := config.NewConfigFile(configFileName); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	} else {
-		configFile = cfg
+	_ = loadConfig()
+}
+
+// loadConfig resolves the config path, loads the file and exports its path as
+// ENVP_CONFIG, so every process envp starts (value substitution, init-scripts,
+// the command, the start shell) and a nested envp read the same file. a
+// profile can still override ENVP_CONFIG, since its env is added after
+// os.Environ(). when the file can't be used, configFile reports the error on
+// every read and write
+func loadConfig() (err error) {
+	lookup := config.DefaultPathLookup(configFlag)
+	lookup.Default = configFileName
+	lookup.Getenv = func(k string) string {
+		if k == config.EnvConfigKey {
+			return envConfig
+		}
+		return os.Getenv(k)
 	}
+	path := config.ResolvePath(lookup)
+	defer func() {
+		if err != nil {
+			configFile = config.UnavailableConfigFile(path, err)
+		}
+	}()
+
+	// a path the user typed must exist: creating it would turn a typo into an
+	// empty config. only the default location is still created, as in 1.x
+	if configFlag != "" || envConfig != "" {
+		if _, err := os.Stat(path); err != nil {
+			if os.IsNotExist(err) {
+				return fmt.Errorf("config file %s does not exist", path)
+			}
+			return err
+		}
+	}
+
+	cfg, err := config.NewConfigFile(path)
+	if err != nil {
+		return err
+	}
+	configFile = cfg
+	return os.Setenv(config.EnvConfigKey, cfg.Name())
 }
 
 // Execute execute the root command and sub commands
@@ -160,6 +204,7 @@ func rootCommand(sh *shell.ShellCommand) *cobra.Command {
 	}
 
 	cmd.Flags().BoolVarP(&flags.skipInitScript, "skip-init", "s", false, `Skip running initialization scripts from the profile's "init-script"`)
+	cmd.PersistentFlags().StringVarP(&configFlag, "config", "c", "", "config file to use (default $ENVP_CONFIG, then $XDG_CONFIG_HOME/envp/config.yaml, then ~/.config/envp/config.yaml)")
 
 	return cmd
 }

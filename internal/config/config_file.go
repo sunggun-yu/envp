@@ -27,6 +27,20 @@ type ConfigFile struct {
 	mu     sync.RWMutex
 	name   string
 	config *Config
+	err    error // set by UnavailableConfigFile: every read and write returns it
+}
+
+// UnavailableConfigFile returns a ConfigFile for a file that can't be used,
+// such as a missing --config path. Name works, and Read, Save and
+// CheckRewritable return err, so commands that never touch the config (version,
+// completion) still run
+func UnavailableConfigFile(name string, err error) *ConfigFile {
+	return &ConfigFile{name: name, err: err}
+}
+
+// Err returns why the config file can't be used, or nil
+func (c *ConfigFile) Err() error {
+	return c.err
 }
 
 // NewConfigFile returns ConfigFile. it create the config file directory and file if not exists
@@ -51,6 +65,11 @@ func NewConfigFile(name string) (*ConfigFile, error) {
 	}
 
 	return cf, nil
+}
+
+// Name returns the absolute path of the config file
+func (c *ConfigFile) Name() string {
+	return c.name
 }
 
 // initConfigFile initiate the config file
@@ -86,6 +105,9 @@ func (c *ConfigFile) initConfigFile() error {
 
 // Read read config file return Config
 func (c *ConfigFile) Read() (*Config, error) {
+	if c.err != nil {
+		return nil, c.err
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
@@ -132,6 +154,9 @@ func (c *ConfigFile) parseError(err error) error {
 
 // Save saves config as a file
 func (c *ConfigFile) Save() error {
+	if c.err != nil {
+		return c.err
+	}
 
 	c.mu.Lock()
 	defer c.mu.Unlock()
