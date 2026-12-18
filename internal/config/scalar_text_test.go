@@ -122,3 +122,33 @@ func readProfile(t *testing.T, config, profile string) *NamedProfile {
 	}
 	return p
 }
+
+func TestScalarTextOtherNodes(t *testing.T) {
+	t.Run("empty file", func(t *testing.T) {
+		for _, src := range []string{"", "# only a comment\n"} {
+			name := filepath.Join(t.TempDir(), "config.yaml")
+			if err := os.WriteFile(name, []byte(src), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			cf, err := NewConfigFile(name)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := cf.Read(); err != nil {
+				t.Errorf("Read(%q) error = %v", src, err)
+			}
+		}
+	})
+	t.Run("explicit key and other tags", func(t *testing.T) {
+		p := readProfile(t, "profiles:\n  ? p\n  : env:\n      - { name: V, value: !!float 1.30 }\n      - { name: W, value: 0755 }\n", "p")
+		if len(p.Env) != 2 || p.Env[1].Value != "0755" {
+			t.Errorf("env = %v", p.Env)
+		}
+	})
+	t.Run("number as profile name", func(t *testing.T) {
+		p := readProfile(t, "profiles:\n  0755:\n    env:\n      - { name: V, value: x }\n", "0755")
+		if len(p.Env) != 1 {
+			t.Errorf("env = %v", p.Env)
+		}
+	})
+}
