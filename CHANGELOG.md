@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.8.1](https://github.com/sunggun-yu/envp/compare/v1.8.0...v1.8.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **cmd:** stop add from setting a default profile ([#220](https://github.com/sunggun-yu/envp/issues/220)) ([663952e](https://github.com/sunggun-yu/envp/commit/663952e903cebd191fba934943f9163e4b494701))
+* **config:** keep the schema modeline on save ([#219](https://github.com/sunggun-yu/envp/issues/219)) ([d647f3e](https://github.com/sunggun-yu/envp/commit/d647f3e18f2c268b1f1e818f2c43cb466bb874ed))
+
 ## [1.8.0](https://github.com/sunggun-yu/envp/compare/v1.7.1...v1.8.0) (2026-12-18)
 
 
