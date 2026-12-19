@@ -2,28 +2,29 @@ package cmd
 
 import (
 	"bytes"
-	"fmt"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 )
 
 var _ = Describe("List", func() {
-
-	// setup test env
 	var stdout, stderr bytes.Buffer
+	var err error
 
-	cmd := listCommand()
-	cmd.SetOut(&stdout)
-	cmd.SetErr(&stderr)
-	cmd.SetArgs([]string{})
+	// run in BeforeEach, not the container body: container bodies run while
+	// Ginkgo builds the tree, before the suite has set up its config
+	BeforeEach(func() {
+		stdout.Reset()
+		stderr.Reset()
+		configFileName = "../testdata/config.yaml"
+		cmd := listCommand()
+		cmd.SetOut(&stdout)
+		cmd.SetErr(&stderr)
+		cmd.SetArgs([]string{})
+		err = cmd.Execute()
+	})
 
 	When("execute the list command", func() {
-		configFileName = "../testdata/config.yaml"
-
-		err := cmd.Execute()
-		fmt.Println(stdout.String())
-
 		It("should not return error", func() {
 			Expect(err).ToNot(HaveOccurred())
 			Expect(stderr.String()).To(BeEmpty())
