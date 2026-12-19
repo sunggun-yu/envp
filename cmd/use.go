@@ -14,10 +14,11 @@ func init() {
 // example of use command
 func cmdExampleUse() string {
 	return `
-  # set default profile to profile-name
+  # set the default profile (deprecated: name the profile instead,
+  # as in envp profile-name -- kubectl get pods)
   envp use profile-name
-  
-  # env vars in the default profile will be set during command execution
+
+  # env vars in the default profile are set for the command
   envp -- kubectl get pods
   `
 }

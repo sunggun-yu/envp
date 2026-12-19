@@ -155,6 +155,11 @@ var _ = Describe("envp binary", Ordered, func() {
 					s := run(args...)
 					Expect(s.ExitCode()).To(Equal(1), "envp %v", args)
 					Expect(string(s.Err.Contents())).To(ContainSubstring("Error: no profile given and no default set\n"))
+					if args[0] == "--" {
+						out := string(s.Err.Contents())
+						Expect(strings.Index(out, "envp profile-name --")).To(BeNumerically("<", strings.Index(out, "envp use")),
+							"examples lead with naming the profile")
+					}
 				}
 			}
 		},
