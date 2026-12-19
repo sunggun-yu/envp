@@ -24,6 +24,11 @@ var _ = BeforeSuite(func() {
 	// shell would point every spec at the wrong file
 	Expect(os.Unsetenv("ENVP_CONFIG")).To(Succeed())
 	envConfig = ""
+	// specs and the golden file expect these unset. ENVP_PROFILE is set when
+	// the tests run inside an envp shell
+	for _, v := range goldenVars {
+		Expect(os.Unsetenv(v)).To(Succeed())
+	}
 })
 
 // in-process commands export ENVP_CONFIG for the processes they start. clear
