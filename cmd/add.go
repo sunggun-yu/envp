@@ -69,13 +69,9 @@ func addCommand() *cobra.Command {
 			}
 			profile.Env = envs
 
-			// set profile
+			// set profile. a missing default stays missing: default is
+			// deprecated, so a new profile must be named to run it
 			cfg.SetProfile(name, profile)
-
-			// set profile as default profile if default is empty and no profile is existing
-			if cfg.Default == "" {
-				cfg.SetDefault(name)
-			}
 
 			if err := configFile.Save(); err != nil {
 				return err

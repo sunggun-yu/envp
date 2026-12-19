@@ -18,14 +18,14 @@ type startFlags struct {
 // example of delete command
 func cmdExampleStart() string {
 	return `
-  # start new shell session with default profile
+  # start a new shell session with a profile
+  envp start profile-name
+
+  # skip the profile's init-script
+  envp start profile-name --skip-init
+
+  # start with the default profile (deprecated: name the profile instead)
   envp start
-
-  # start new shell session with specific profile
-  envp start <profile-name>
-
-  # skip "init-script" of profile when start new shell session with specific profile
-  envp start <profile-name> --skip-init
   `
 }
 

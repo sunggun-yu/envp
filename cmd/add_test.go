@@ -160,10 +160,9 @@ var _ = Describe("Add Command", func() {
 			Expect(p.Desc).Should(Equal(profileName))
 		})
 
-		It("sets default with added profile", func() {
-			d, err := cfg.DefaultProfile()
-			Expect(err).ShouldNot(HaveOccurred())
-			Expect(d.Name).Should(Equal(profileName))
+		It("does not set a default", func() {
+			_, err := cfg.DefaultProfile()
+			Expect(err).Should(HaveOccurred())
 		})
 	})
 })

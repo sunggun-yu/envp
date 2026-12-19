@@ -123,17 +123,15 @@ func SetVersion(version string) {
 // example of add command
 func cmdExampleRoot() string {
 	return `
-  # run command with selected environment variable profile.
-  # (example is assuming HTTPS_PROXY is set in the profile)
-  envp use profile
-  envp -- kubectl cluster-info
-  envp -- kubectl get pods
-  
-  # specify env var profile to use
+  # run a command with a profile's environment variables
   envp profile-name -- kubectl get namespaces
 
-	# skip init-script
+  # skip the profile's init-script
   envp profile-name --skip-init -- kubectl get namespaces
+
+  # run with the default profile (deprecated: name the profile instead)
+  envp use profile-name
+  envp -- kubectl get pods
   `
 }
 

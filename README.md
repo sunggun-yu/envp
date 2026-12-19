@@ -52,7 +52,6 @@ ENVP_CONFIG=./team.yaml envp dev -- kubectl get pods
 config file example:
 
 ```yaml
-default: ""
 profiles:
   my-profile:
     desc: profile description

@@ -126,6 +126,55 @@ var _ = Describe("envp binary", Ordered, func() {
 		Entry("profiles with no value", "profiles:\n", ""),
 	)
 
+	DescribeTable("add leaves the default as it was",
+		func(src string, wantDefault string) {
+			h := GinkgoT().TempDir()
+			cfg := filepath.Join(h, "config.yaml")
+			Expect(os.WriteFile(cfg, []byte(src), 0o600)).To(Succeed())
+			run := func(args ...string) *gexec.Session {
+				c := exec.Command(binPath, append([]string{"--config", cfg}, args...)...)
+				c.Env = append(os.Environ(), "ENVP_CONFIG=", "XDG_CONFIG_HOME=", "HOME="+h, "NO_COLOR=1")
+				session, err := gexec.Start(c, GinkgoWriter, GinkgoWriter)
+				Expect(err).NotTo(HaveOccurred())
+				Eventually(session).Should(gexec.Exit())
+				return session
+			}
+			Expect(run("add", "b", "-e", "Y=y").ExitCode()).To(Equal(0))
+
+			b, err := os.ReadFile(cfg)
+			Expect(err).NotTo(HaveOccurred())
+			if wantDefault == "" {
+				Expect(string(b)).NotTo(ContainSubstring("default"))
+				Expect(string(run("list").Out.Contents())).NotTo(ContainSubstring("*"))
+			} else {
+				Expect(string(b)).To(ContainSubstring("default: " + wantDefault + "\n"))
+			}
+			Expect(run("b", "--", "true").ExitCode()).To(Equal(0))
+			if wantDefault == "" {
+				for _, args := range [][]string{{"--", "true"}, {"start"}, {"show"}} {
+					s := run(args...)
+					Expect(s.ExitCode()).To(Equal(1), "envp %v", args)
+					out := string(s.Err.Contents())
+					Expect(out).To(ContainSubstring("Error: no profile given and no default set\n"))
+					// the first example names a profile, so the form that just
+					// failed is not the first suggestion
+					first := ""
+					for _, line := range strings.Split(out, "\n") {
+						if l := strings.TrimSpace(line); strings.HasPrefix(l, "envp ") {
+							first = l
+							break
+						}
+					}
+					Expect(first).To(ContainSubstring("profile-name"), "first example of envp %v", args)
+				}
+			}
+		},
+		Entry("empty file", "", ""),
+		Entry("empty default", "default: \"\"\nprofiles:\n  a:\n    desc: a\n", ""),
+		Entry("no default", "profiles:\n  a:\n    desc: a\n", ""),
+		Entry("existing default", "default: a\nprofiles:\n  a:\n    desc: a\n", "a"),
+	)
+
 	It("passes unquoted numbers and booleans through as written", func() {
 		h := GinkgoT().TempDir()
 		d := filepath.Join(h, ".config", "envp")

@@ -22,10 +22,15 @@ func init() {
 // example of show command
 func cmdExampleShow() string {
 	return `
-  envp show
+  # print a profile's environment variables
   envp show profile-name
-  envp show --export
-  envp show -e
+
+  # print them as export statements
+  envp show profile-name --export
+  envp show profile-name -e
+
+  # show the default profile (deprecated: name the profile instead)
+  envp show
   `
 }
 
