@@ -151,15 +151,21 @@ var _ = Describe("envp binary", Ordered, func() {
 			}
 			Expect(run("b", "--", "true").ExitCode()).To(Equal(0))
 			if wantDefault == "" {
-				for _, args := range [][]string{{"--", "true"}, {"start"}} {
+				for _, args := range [][]string{{"--", "true"}, {"start"}, {"show"}} {
 					s := run(args...)
 					Expect(s.ExitCode()).To(Equal(1), "envp %v", args)
-					Expect(string(s.Err.Contents())).To(ContainSubstring("Error: no profile given and no default set\n"))
-					if args[0] == "--" {
-						out := string(s.Err.Contents())
-						Expect(strings.Index(out, "envp profile-name --")).To(BeNumerically("<", strings.Index(out, "envp use")),
-							"examples lead with naming the profile")
+					out := string(s.Err.Contents())
+					Expect(out).To(ContainSubstring("Error: no profile given and no default set\n"))
+					// the first example names a profile, so the form that just
+					// failed is not the first suggestion
+					first := ""
+					for _, line := range strings.Split(out, "\n") {
+						if l := strings.TrimSpace(line); strings.HasPrefix(l, "envp ") {
+							first = l
+							break
+						}
 					}
+					Expect(first).To(ContainSubstring("profile-name"), "first example of envp %v", args)
 				}
 			}
 		},
