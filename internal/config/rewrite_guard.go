@@ -1,6 +1,7 @@
 package config
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"sort"
@@ -60,6 +61,10 @@ func (c *ConfigFile) CheckRewritable() error {
 
 // rewriteLosses lists what re-marshaling the YAML document in b would lose
 func rewriteLosses(b []byte) ([]string, error) {
+	// Save writes a leading schema modeline back, so it is not a loss
+	if m := schemaModeline(b); m != nil {
+		b = b[len(m):]
+	}
 	file, err := parser.ParseBytes(b, parser.ParseComments)
 	if err != nil {
 		return nil, err
@@ -104,4 +109,19 @@ func unknownTopLevelKeys(file *ast.File) []string {
 	}
 	sort.Strings(keys)
 	return keys
+}
+
+// schemaModeline returns the first line of b, with its line break, when it is
+// a yaml-language-server modeline such as
+// "# yaml-language-server: $schema=<url>". otherwise it returns nil
+func schemaModeline(b []byte) []byte {
+	line := b
+	if i := bytes.IndexByte(b, '\n'); i >= 0 {
+		line = b[:i+1]
+	}
+	rest, ok := strings.CutPrefix(string(line), "#")
+	if !ok || !strings.HasPrefix(strings.TrimSpace(rest), "yaml-language-server:") {
+		return nil
+	}
+	return line
 }

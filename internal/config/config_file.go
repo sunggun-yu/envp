@@ -126,12 +126,16 @@ func (c *ConfigFile) Read() (*Config, error) {
 	if err != nil {
 		return nil, c.parseError(err)
 	}
-	if len(file.Docs) == 0 || file.Docs[0].Body == nil {
-		return c.config, nil
+	if len(file.Docs) > 0 && file.Docs[0].Body != nil {
+		body := keepScalarText(file.Docs[0].Body)
+		if err := yaml.NodeToValue(body, c.config); err != nil {
+			return nil, c.parseError(err)
+		}
 	}
-	body := keepScalarText(file.Docs[0].Body)
-	if err := yaml.NodeToValue(body, c.config); err != nil {
-		return nil, c.parseError(err)
+	// an empty file, a file with only comments and "profiles:" with no
+	// value leave no map, and adding a profile would panic
+	if c.config.Profiles == nil || *c.config.Profiles == nil {
+		c.config.Profiles = &Profiles{}
 	}
 	return c.config, nil
 }
@@ -166,6 +170,16 @@ func (c *ConfigFile) Save() error {
 		return fmt.Errorf("config is nil. nothing to write")
 	}
 	b, _ := yaml.Marshal(c.config) // error can be ignored since it marshal from defined object
+
+	// keep a leading schema modeline, which CheckRewritable lets through
+	if old, err := os.ReadFile(c.name); err == nil {
+		if m := schemaModeline(old); m != nil {
+			if m[len(m)-1] != '\n' {
+				m = append(m, '\n')
+			}
+			b = append(m, b...)
+		}
+	}
 
 	// open file with read/write and trunc flag
 	f, err := os.OpenFile(c.name, os.O_RDWR|os.O_TRUNC, 0600)

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -24,6 +25,11 @@ func TestRewriteLosses(t *testing.T) {
 		{name: "ansible blockinfile markers", yaml: "profiles:\n# BEGIN ANSIBLE MANAGED BLOCK\n  a:\n    desc: a\n# END ANSIBLE MANAGED BLOCK\n", want: []string{"comments"}},
 		{name: "extra top-level keys", yaml: "commons: {}\nx-shared: 1\nprofiles: {}\n", want: []string{"top-level keys commons, x-shared"}},
 		{name: "all of them", yaml: "# c\ncommons: &c\n  desc: c\nprofiles:\n  a: *c\n", want: []string{"YAML anchors and aliases", "comments", "top-level keys commons"}},
+		{name: "schema modeline", yaml: "# yaml-language-server: $schema=https://example.com/s.json\nprofiles: {}\n", want: nil},
+		{name: "schema modeline without space", yaml: "#yaml-language-server: $schema=s.json\nprofiles: {}\n", want: nil},
+		{name: "schema modeline only", yaml: "# yaml-language-server: $schema=s.json", want: nil},
+		{name: "schema modeline and another comment", yaml: "# yaml-language-server: $schema=s.json\n# mine\nprofiles: {}\n", want: []string{"comments"}},
+		{name: "schema modeline not on the first line", yaml: "profiles: {}\n# yaml-language-server: $schema=s.json\n", want: []string{"comments"}},
 		{name: "top-level is not a map", yaml: "- a\n", want: nil},
 	}
 	for _, tt := range tests {
@@ -74,4 +80,36 @@ func TestCheckRewritable(t *testing.T) {
 		cf := &ConfigFile{name: t.TempDir()} // a directory cannot be read as a file
 		assert.Error(t, cf.CheckRewritable())
 	})
+}
+
+func TestSaveKeepsSchemaModeline(t *testing.T) {
+	const modeline = "# yaml-language-server: $schema=https://example.com/s.json"
+	tests := map[string]string{
+		"with profiles": modeline + "\nprofiles:\n  a:\n    desc: a\n",
+		"modeline only": modeline + "\n",
+		"no line break": modeline,
+	}
+	for name, src := range tests {
+		t.Run(name, func(t *testing.T) {
+			file := filepath.Join(t.TempDir(), "config.yaml")
+			assert.NoError(t, os.WriteFile(file, []byte(src), 0o600))
+			cf, err := NewConfigFile(file)
+			assert.NoError(t, err)
+			assert.NoError(t, cf.CheckRewritable())
+
+			cfg, err := cf.Read()
+			assert.NoError(t, err)
+			assert.NoError(t, cfg.SetProfile("b", Profile{Desc: "b"}))
+			assert.NoError(t, cf.Save())
+
+			b, err := os.ReadFile(file)
+			assert.NoError(t, err)
+			assert.True(t, strings.HasPrefix(string(b), modeline+"\n"), "first line kept: %q", b)
+			assert.NoError(t, cf.CheckRewritable(), "the saved file stays rewritable")
+			cfg, err = cf.Read()
+			assert.NoError(t, err)
+			_, err = cfg.Profile("b")
+			assert.NoError(t, err)
+		})
+	}
 }

@@ -102,6 +102,30 @@ var _ = Describe("envp binary", Ordered, func() {
 		Expect(session.Out.Contents()).To(BeEmpty())
 	})
 
+	DescribeTable("add works on a config with a schema modeline or no profiles",
+		func(src string, firstLine string) {
+			h := GinkgoT().TempDir()
+			cfg := filepath.Join(h, "config.yaml")
+			Expect(os.WriteFile(cfg, []byte(src), 0o600)).To(Succeed())
+			c := exec.Command(binPath, "--config", cfg, "add", "b", "-e", "Y=y")
+			c.Env = append(os.Environ(), "ENVP_CONFIG=", "XDG_CONFIG_HOME=", "HOME="+h, "NO_COLOR=1")
+			session, err := gexec.Start(c, GinkgoWriter, GinkgoWriter)
+			Expect(err).NotTo(HaveOccurred())
+			Eventually(session).Should(gexec.Exit(0))
+
+			b, err := os.ReadFile(cfg)
+			Expect(err).NotTo(HaveOccurred())
+			if firstLine != "" {
+				Expect(strings.SplitN(string(b), "\n", 2)[0]).To(Equal(firstLine))
+			}
+			Expect(string(b)).To(ContainSubstring("  b:\n"))
+		},
+		Entry("modeline and profiles", "# yaml-language-server: $schema=https://example.com/s.json\nprofiles:\n  a:\n    desc: a\n", "# yaml-language-server: $schema=https://example.com/s.json"),
+		Entry("modeline only", "# yaml-language-server: $schema=s.json\n", "# yaml-language-server: $schema=s.json"),
+		Entry("empty file", "", ""),
+		Entry("profiles with no value", "profiles:\n", ""),
+	)
+
 	It("passes unquoted numbers and booleans through as written", func() {
 		h := GinkgoT().TempDir()
 		d := filepath.Join(h, ".config", "envp")
