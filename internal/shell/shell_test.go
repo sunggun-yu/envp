@@ -154,6 +154,9 @@ func TestStartShell(t *testing.T) {
 func TestParseEnvsHomeAndProfile(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	// inside an envp shell ENVP_PROFILE is set, and the name would be nested
+	t.Setenv(envpEnvVarKey, "")
+	require.NoError(t, os.Unsetenv(envpEnvVarKey))
 
 	envs := config.Envs{}
 	envs.AddEnv("PATH", "~/.config")

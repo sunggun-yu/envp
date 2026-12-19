@@ -12,10 +12,15 @@ import (
 	"github.com/onsi/gomega/gexec"
 )
 
+// goldenVars are the variables run.golden reports. the suite unsets them, so
+// a value from the developer's shell, such as AWS_SDK_LOAD_CONFIG on a machine
+// set up for AWS SSO, can't change the result
+var goldenVars = []string{"ENVP_PROFILE", "HTTPS_PROXY", "NO_PROXY", "KUBECONFIG", "CLOUD_PROJECT", "CLUSTER_NAME", "EXTRA_ARGS", "RANCHER_URL", "DOCKER_HOST", "A", "B", "AWS_PROFILE", "AWS_DEFAULT_REGION", "AWS_SDK_LOAD_CONFIG", "AWS_ROLE_ARN", "SOURCE_PROFILE", "ACCOUNT_NAME"}
+
 // printEnv is the command each profile runs: it prints the variables the test
 // config sets, the file the shared k8s-api-proxy init-script writes, and the
 // kubeconfig the fake aws CLI writes for EKS profiles
-const printEnv = `for v in ENVP_PROFILE HTTPS_PROXY NO_PROXY KUBECONFIG CLOUD_PROJECT CLUSTER_NAME EXTRA_ARGS RANCHER_URL DOCKER_HOST A B AWS_PROFILE AWS_DEFAULT_REGION AWS_SDK_LOAD_CONFIG AWS_ROLE_ARN SOURCE_PROFILE ACCOUNT_NAME; do
+var printEnv = `for v in ` + strings.Join(goldenVars, " ") + `; do
   eval "val=\${$v-<unset>}"
   echo "$v=$val"
 done

@@ -30,6 +30,17 @@ jobs:
       - name: Run Test
         # -v lists every test; fuzz tests run their seed corpus
         run: go test ./... -race -v -coverprofile=coverage.out -covermode=atomic
+      - name: Run Test with a developer-like environment
+        # the result must not depend on what the developer's shell has set
+        if: matrix.os == 'ubuntu-latest'
+        env:
+          AWS_SDK_LOAD_CONFIG: "true"
+          AWS_PROFILE: x
+          KUBECONFIG: /x
+          ENVP_PROFILE: x
+          ENVP_CONFIG: /nonexistent/c.yaml
+          XDG_CONFIG_HOME: /x
+        run: go test ./... -count=1
       - name: Upload coverage to Codecov
         if: matrix.os == 'ubuntu-latest'
         uses: codecov/codecov-action@v5
