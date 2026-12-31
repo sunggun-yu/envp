@@ -156,6 +156,66 @@ func (c *ConfigFile) parseError(err error) error {
 	return fmt.Errorf("%s: %s", c.name, msg)
 }
 
+// ReadBytes returns the raw bytes of the config file.
+func (c *ConfigFile) ReadBytes() ([]byte, error) {
+	if c.err != nil {
+		return nil, c.err
+	}
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return os.ReadFile(c.name)
+}
+
+// ValidateBytes checks that b parses as valid YAML and decodes into Config
+// without leaking source lines that may hold secrets.
+func (c *ConfigFile) ValidateBytes(b []byte) error {
+	file, err := parser.ParseBytes(b, 0)
+	if err != nil {
+		return c.parseError(err)
+	}
+	if len(file.Docs) > 0 && file.Docs[0].Body != nil {
+		body := keepScalarText(file.Docs[0].Body)
+		var cfg Config
+		if err := yaml.NodeToValue(body, &cfg); err != nil {
+			return c.parseError(err)
+		}
+	}
+	return nil
+}
+
+// WriteBytes validates b (both Config decoding and the optional extra validator
+// such as JSON Schema validation) before replacing the config file contents.
+// It refuses to write if validation fails.
+func (c *ConfigFile) WriteBytes(b []byte, validate func([]byte) error) error {
+	if c.err != nil {
+		return c.err
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	if err := c.ValidateBytes(b); err != nil {
+		return err
+	}
+	if validate != nil {
+		if err := validate(b); err != nil {
+			return err
+		}
+	}
+
+	f, err := os.OpenFile(c.name, os.O_RDWR|os.O_TRUNC, 0600)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+
+	if _, err := f.Write(b); err != nil {
+		return err
+	}
+	// Clear cached config so subsequent Read() reflects the newly written bytes.
+	c.config = nil
+	return nil
+}
+
 // Save saves config as a file
 func (c *ConfigFile) Save() error {
 	if c.err != nil {
@@ -181,6 +241,10 @@ func (c *ConfigFile) Save() error {
 		}
 	}
 
+	if err := c.ValidateBytes(b); err != nil {
+		return err
+	}
+
 	// open file with read/write and trunc flag
 	f, err := os.OpenFile(c.name, os.O_RDWR|os.O_TRUNC, 0600)
 	if err != nil {
@@ -188,7 +252,9 @@ func (c *ConfigFile) Save() error {
 	}
 	defer f.Close()
 
-	f.Write(b) // error can be ignored since it write file with guaranteed object and file permission
+	if _, err := f.Write(b); err != nil {
+		return err
+	}
 
 	return nil
 }
